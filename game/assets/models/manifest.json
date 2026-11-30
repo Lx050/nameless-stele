@@ -115,5 +115,75 @@
   "aposeImage": "https://qhmtl-cos.kujiale.com/materialtexture/ac8/68b/80e92b8de7bc13abf3bf2263c3670963b9fab3f.png",
   "aposeModelTask": 9117314,
   "note": "A 字站姿图由锁定图经 multimodal-to-image 生成；重定向输出的动画名为 animation_1/2，已按请求顺序改名为 Walk_Loop / Idle_Loop"
+ },
+ "zhaocheng_anim": {
+  "source": "zhaocheng",
+  "animations": [
+   "Idle_Loop",
+   "Idle_Talking_Loop",
+   "Walk_Loop",
+   "Push_Loop"
+  ],
+  "aposeImageTask": 9137670,
+  "aposeImage": "https://qhmtl-cos.kujiale.com/materialtexture/e2b/075/65355147250e73a43f3b0eb3f53c5a142bfeaba.png",
+  "aposeImageJpeg": "https://holo-cos.aholo3d.cn/resource/platform/temp/2026/11/30/NMGZK5AKTJIN2AABAAAAACQ8.jpg",
+  "aposeModelTask": 9137806,
+  "aposeModel": "https://qhsmodel.kujiale.com/lux3dPbrEmbedResult/7cb1d4998faf490d981536aac9e7fb31/textured.glb",
+  "aposeModelUpload": "https://holo-cos.aholo3d.cn/resource/platform/temp/2026/11/30/NMGZNUIKTIHCYAABAAAAADY8.glb",
+  "rigTask": 9138406
+ },
+ "lusheng_anim": {
+  "source": "lusheng",
+  "animations": [
+   "Idle_Loop",
+   "Idle_Talking_Loop",
+   "Walk_Loop",
+   "Idle_FoldArms_Loop"
+  ],
+  "aposeImageTask": 9138622,
+  "aposeImage": "https://qhmtl-cos.kujiale.com/materialtexture/34c/f57/828cd6e6884ccb42e328f2836212d8adfcfbf9e.png",
+  "aposeImageJpeg": "https://holo-cos.aholo3d.cn/resource/platform/temp/2026/11/30/NMGZPFQKTIHCYAABAAAAABQ8.jpg",
+  "aposeModelTask": 9138749,
+  "aposeModel": "https://qhsmodel.kujiale.com/lux3dPbrEmbedResult/e848cbd9b7184f259addf372e57f8699/textured.glb",
+  "aposeModelUpload": "https://holo-cos.aholo3d.cn/resource/platform/temp/2026/11/30/NMGZR6YKTJIN2AABAAAAAAY8.glb",
+  "rigTask": 9139428,
+  "rigUrl": "https://qhsmodel.kujiale.com/ai-generate/3/9139461-1.glb",
+  "retargetTask": 9139513,
+  "glb": "lusheng_anim.glb"
+ },
+ "amu_anim": {
+  "source": "amu",
+  "animations": [
+   "Idle_Loop",
+   "Idle_Talking_Loop",
+   "Walk_Loop",
+   "Fixing_Kneeling"
+  ],
+  "aposeImageTask": 9139557,
+  "aposeImage": "https://qhmtl-cos.kujiale.com/materialtexture/889/28e/8563b5f5cd2591ed17609cfab8dcb11e1df8e25.png",
+  "aposeImageJpeg": "https://holo-cos.aholo3d.cn/resource/platform/temp/2026/11/30/NMGZTEAKTKYOAAABAAAAABQ8.jpg",
+  "aposeModelTask": 9139746,
+  "aposeModel": "https://qhsmodel.kujiale.com/lux3dPbrEmbedResult/0314e772e7384d90a44ac042f400218a/textured.glb",
+  "aposeModelUpload": "https://holo-cos.aholo3d.cn/resource/platform/temp/2026/11/30/NMGZWFIKTIHCYAABAAAAABA8.glb",
+  "rigTask": 9140537,
+  "rigUrl": "https://qhsmodel.kujiale.com/ai-generate/3/9140722-1.glb",
+  "retargetTask": 9140726,
+  "glb": "amu_anim.glb"
+ },
+ "xuwen_anim": {
+  "source": "xuwen",
+  "animations": [
+   "Idle_Loop",
+   "Idle_Talking_Loop",
+   "Walk_Loop",
+   "Idle_FoldArms_Loop"
+  ],
+  "aposeImageTask": 9140804,
+  "aposeImage": "https://qhmtl-cos.kujiale.com/materialtexture/d8b/4a4/6d86b9cbe1b5153958ad1bab98f219f918f4161.png",
+  "aposeImageJpeg": "https://holo-cos.aholo3d.cn/resource/platform/temp/2026/11/30/NMGZX7IKTIHCYAABAAAAACI8.jpg",
+  "aposeModelTask": 9140832,
+  "aposeModel": "https://qhsmodel.kujiale.com/lux3dPbrEmbedResult/6ef276880adc426389904134d3a62531/textured.glb",
+  "aposeModelUpload": "https://holo-cos.aholo3d.cn/resource/platform/temp/2026/11/30/NMGZ2RAKTKYOAAABAAAAACY8.glb",
+  "rigTask": 9141353
  }
 }

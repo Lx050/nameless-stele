@@ -1,4 +1,5 @@
-// 环境声：风、凿石、脚步。全部用 WebAudio 合成，不加配乐。
+// 声音：环境声（风、凿石、脚步，WebAudio 合成）+ 古琴配乐（开放许可录音，见 assets/music/CREDITS.md）。
+// 配乐不铺满：只在人物在场、取舍、告别、尾声时出现，按幕次与人物交叉淡入淡出。
 let ctx = null, master = null, windGain = null, muted = false;
 
 function noiseBuffer(seconds, brown = false) {
@@ -67,3 +68,52 @@ export function toggleMute() {
   if (master) master.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.1);
   return muted;
 }
+
+// ---------------- 配乐 ----------------
+// 每段乐曲是一个 <audio>，经 MediaElementSource 接到增益节点上做淡入淡出（iOS 上 audio.volume 只读）。
+const MUSIC = {
+  title: 'title', zhoubo: 'zhoubo', zhaocheng: 'zhaocheng', liuniang: 'liuniang', lusheng: 'lusheng',
+  amu: 'amu', xuwen: 'xuwen', choice: 'choice', farewell: 'farewell', later: 'later',
+};
+const tracks = {};
+let current = null;
+let musicLevel = 0.55;
+
+function track(name) {
+  if (!ctx || !MUSIC[name]) return null;
+  if (tracks[name]) return tracks[name];
+  const el = new Audio(`assets/music/${MUSIC[name]}.mp3`);
+  el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+  const src = ctx.createMediaElementSource(el);
+  const gain = ctx.createGain(); gain.gain.value = 0;
+  src.connect(gain); gain.connect(master);
+  tracks[name] = { el, gain };
+  return tracks[name];
+}
+
+// 预取下一段，切换时不卡顿
+export function preloadMusic(name) { track(name); }
+
+export function playMusic(name, { fade = 2.5, level = 1 } = {}) {
+  if (!ctx) return;
+  if (current === name) { const t = tracks[name]; if (t) t.gain.gain.setTargetAtTime(musicLevel * level, ctx.currentTime, fade / 3); return; }
+  const now = ctx.currentTime;
+  if (current && tracks[current]) {
+    const old = tracks[current];
+    old.gain.gain.cancelScheduledValues(now);
+    old.gain.gain.setTargetAtTime(0, now, fade / 3);
+    setTimeout(() => { if (current !== old.name) old.el.pause(); }, fade * 1500);
+    old.name = current;
+  }
+  current = name;
+  if (!name) return;
+  const t = track(name);
+  if (!t) return;
+  t.name = name;
+  t.el.play().catch(() => {});
+  t.gain.gain.cancelScheduledValues(now);
+  t.gain.gain.setValueAtTime(t.gain.gain.value, now);
+  t.gain.gain.setTargetAtTime(musicLevel * level, now + 0.05, fade / 3);
+}
+
+export function stopMusic(fade = 2.5) { playMusic(null, { fade }); }

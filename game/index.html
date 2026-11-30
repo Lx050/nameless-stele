@@ -14,6 +14,7 @@
 <div id="app">
   <canvas id="scene"></canvas>
 
+  <div id="paper"></div>
   <div id="letterbox" class="hidden"><i></i><i></i></div>
   <div id="fade"></div>
 
@@ -45,6 +46,24 @@
   <button id="prompt" class="hidden"></button>
   <div id="toast" class="hidden"></div>
 
+  <figure id="vignette" class="hidden"><img alt=""><img alt=""><figcaption></figcaption></figure>
+  <div id="subtitle" class="hidden"><span></span></div>
+  <div id="dlgtools" class="hidden">
+    <button data-tool="log" title="回看（L）">回看</button>
+    <button data-tool="auto" title="自动播放（A）">自动</button>
+    <button data-tool="skip" title="快进（F）">快进</button>
+  </div>
+  <section id="memcard" class="hidden">
+    <div class="mc-inner">
+      <img alt="">
+      <div class="mc-text"><p class="mc-tag">记下</p><h3></h3><p class="mc-obj"></p><p class="mc-detail"></p></div>
+    </div>
+    <p class="mc-next">点击继续</p>
+  </section>
+  <section id="backlog" class="panel hidden">
+    <header><h2>回看</h2><button class="close">合上</button></header>
+    <div class="list"></div>
+  </section>
   <div id="dialog" class="hidden">
     <div class="who"></div>
     <div class="line"></div>
@@ -100,7 +119,8 @@
     <div class="title-inner">
       <h1>无名碑</h1>
       <div id="boundary"></div>
-      <p class="small">3D 人物与器物：依人物锁定图经 Aholo Lux3D 生成 · 字体：霞鹜文楷（SIL OFL 1.1）· 引擎：three.js</p>
+      <p class="small">3D 人物与器物：依人物锁定图经 Aholo Lux3D 生成 · 字体：霞鹜文楷（SIL OFL 1.1）· 引擎：three.js<br>
+        古琴配乐：Charlie Huang 演奏，Wikimedia Commons，CC BY 2.5 / CC BY-SA 3.0 / 公有领域，节选使用 · <a href="assets/music/CREDITS.md" target="_blank" rel="noopener">曲目与许可</a></p>
       <div class="menu"><button id="btn-again">再来一次</button></div>
     </div>
   </section>

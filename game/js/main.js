@@ -7,7 +7,7 @@ import {
 } from './story.js';
 import { erodeCells, interpret, LOST } from './epilogue.js';
 import { buildWorld, STELE_POS, START_POS, BOUNDS } from './world.js';
-import { initAudio, chisel, step, setWind, toggleMute } from './audio.js';
+import { initAudio, chisel, step, setWind, toggleMute, playMusic, stopMusic, preloadMusic } from './audio.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -171,7 +171,7 @@ canvas.addEventListener('pointerup', (e) => {
 
 // ---------------- UI ----------------
 function show(el, on = true) { (typeof el === 'string' ? $(el) : el).classList.toggle('hidden', !on); }
-function letterbox(on) { show('#letterbox', on); show('#hud', !on && mode === 'explore'); }
+function letterbox(on) { show('#letterbox', on); document.body.classList.toggle('boxed', on); show('#hud', !on && mode === 'explore'); }
 async function fade(on, dark = false) {
   const f = $('#fade');
   f.classList.toggle('dark', dark);
@@ -187,22 +187,55 @@ function hint(text) { const h = $('#hint'); h.textContent = text || ''; show(h, 
 
 let advance = null;
 function waitAdvance() { return new Promise((r) => { advance = r; }); }
+function fireAdvance() { if (advance) { const a = advance; advance = null; a(); } }
 const dialogEl = $('#dialog');
-dialogEl.addEventListener('click', () => { if (advance && !dialogEl.classList.contains('choosing')) { const a = advance; advance = null; a(); } });
-addEventListener('keydown', (e) => {
-  if (['Space', 'Enter', 'KeyE'].includes(e.code) && !e.defaultPrevented && advance && !dialogEl.classList.contains('choosing') && !dialogEl.classList.contains('hidden')) {
-    e.preventDefault(); const a = advance; advance = null; a();
-  }
+const subEl = $('#subtitle');
+const vigEl = $('#vignette');
+let sayDepth = 0, autoMode = false, skipMode = false, choosing = false;
+const backlog = [];
+
+// 任意处点击推进（按钮、回看、编辑器等除外）
+document.addEventListener('click', (e) => {
+  if (!sayDepth || choosing || !$('#backlog').classList.contains('hidden')) return;
+  if (e.target.closest('button, #backlog, #dlgtools, #editor, #journal, #confirm, #memcard, #card')) return;
+  fireAdvance();
 });
+addEventListener('keydown', (e) => {
+  if (!sayDepth || choosing || e.defaultPrevented) return;
+  if (['Space', 'Enter', 'KeyE'].includes(e.code) && $('#backlog').classList.contains('hidden')) { e.preventDefault(); fireAdvance(); }
+  if (e.code === 'KeyA') toggleTool('auto');
+  if (e.code === 'KeyF') toggleTool('skip');
+  if (e.code === 'KeyL') toggleBacklog();
+});
+function toggleTool(t) {
+  if (t === 'auto') { autoMode = !autoMode; if (autoMode) skipMode = false; }
+  if (t === 'skip') { skipMode = !skipMode; if (skipMode) autoMode = false; }
+  $('#dlgtools [data-tool=auto]').classList.toggle('on', autoMode);
+  $('#dlgtools [data-tool=skip]').classList.toggle('on', skipMode);
+  if (autoMode || skipMode) fireAdvance();
+}
+function toggleBacklog(force) {
+  const b = $('#backlog');
+  const open = force ?? b.classList.contains('hidden');
+  if (open) {
+    b.querySelector('.list').innerHTML = backlog.map((l) => l.s
+      ? `<div class="bl"><b>${l.s}</b>${l.t}</div>` : `<div class="bl narr">${l.t}</div>`).join('') || '<p class="empty">还没有对白。</p>';
+    show(b); b.querySelector('.list').scrollTop = 1e9;
+  } else show(b, false);
+}
+document.querySelectorAll('#dlgtools button').forEach((btn) => btn.onclick = (e) => {
+  e.stopPropagation(); const t = btn.dataset.tool; if (t === 'log') toggleBacklog(true); else toggleTool(t);
+});
+$('#backlog .close').onclick = () => toggleBacklog(false);
 
 async function typeLine(el, text) {
-  if (FAST) { el.textContent = text; return; }
+  if (FAST || skipMode) { el.textContent = text; return; }
   el.textContent = '';
   let skip = false;
   const onSkip = () => { skip = true; };
   advance = onSkip;
   for (const ch of text) {
-    if (skip) break;
+    if (skip || skipMode) break;
     el.textContent += ch;
     await new Promise((r) => setTimeout(r, 32));
   }
@@ -210,41 +243,113 @@ async function typeLine(el, text) {
   if (advance === onSkip) advance = null;
 }
 
-async function say(lines, { onLine } = {}) {
-  show(dialogEl);
-  for (const ln of lines) {
-    if (ln.card) { show(dialogEl, false); await card(ln.card); show(dialogEl); continue; }
-    if (onLine) onLine(ln);
-    dialogEl.classList.toggle('narr', !ln.s);
-    dialogEl.querySelector('.who').textContent = ln.s || '';
-    dialogEl.querySelector('.choices').innerHTML = '';
-    await typeLine(dialogEl.querySelector('.line'), ln.t);
-    await waitAdvance();
-  }
-  show(dialogEl, false);
+async function waitLine(text) {
+  if (FAST) return waitAdvance();
+  if (skipMode) { await sleep(140); advance = null; return; }
+  if (autoMode) { await Promise.race([waitAdvance(), sleep(1300 + [...text].length * 110)]); advance = null; return; }
+  return waitAdvance();
 }
 
-function choose(prompt, options) {
+// 锁定图小窗：交替两张图做淡入淡出
+let vigSrc = null;
+function vignette(src, caption = '', ink = false) {
+  document.body.classList.toggle('has-vignette', !!src);
+  if (!src) { show(vigEl, false); vigSrc = null; return; }
+  show(vigEl); vigEl.classList.toggle('ink', ink);
+  vigEl.querySelector('figcaption').textContent = caption;
+  if (src === vigSrc) return;
+  vigSrc = src;
+  const [a, b] = vigEl.querySelectorAll('img');
+  const next = a.classList.contains('on') ? b : a, prev = next === a ? b : a;
+  next.src = src;
+  next.classList.remove('on'); void next.offsetWidth; next.classList.add('on');
+  prev.classList.remove('on');
+}
+const lockImg = (id, kind) => `assets/lock/${id}_${kind}.webp`;
+const NAME2ID = Object.fromEntries([...ORDER.map((id) => [PEOPLE[id].name, id]), ['沈砚', 'shenyan']]);
+
+const isAction = (t) => /^（[^（）]*）$/.test(t.trim());
+
+// who：本段对话的对象（走访时）——旁白配人物全身，说话配手部特写，并驱动其说话动作
+async function say(lines, { who = null, pictures = null } = {}) {
+  sayDepth++; show('#dlgtools');
+  try {
+    for (const ln of lines) {
+      if (ln.card) { show(dialogEl, false); show(subEl, false); vignette(null); await card(ln.card); continue; }
+      backlog.push(ln); if (backlog.length > 300) backlog.shift();
+      if (pictures) { const v = pictures(ln); vignette(v && v.src, v && v.caption, v && v.ink); }
+      else if (who) {
+        const sid = NAME2ID[ln.s];
+        if (!ln.s) vignette(lockImg(who, 'front'), PEOPLE[who].place);
+        else if (sid) vignette(lockImg(sid, 'hand'), '');
+      }
+      const npc = who && ln.s === PEOPLE[who].name && W.people[who];
+      if (npc && !isAction(ln.t)) setGait(npc, 'talk');
+      if (!ln.s) {
+        show(dialogEl, false); show(subEl);
+        await typeLine(subEl.querySelector('span'), ln.t);
+      } else {
+        show(subEl, false); show(dialogEl);
+        const act = isAction(ln.t);
+        dialogEl.classList.toggle('action', act);
+        dialogEl.classList.remove('narr');
+        dialogEl.querySelector('.who').textContent = ln.s;
+        dialogEl.querySelector('.choices').innerHTML = '';
+        await typeLine(dialogEl.querySelector('.line'), act ? ln.t.trim().slice(1, -1) : ln.t);
+      }
+      await waitLine(ln.t);
+      if (npc) setGait(npc, 'idle');
+    }
+  } finally {
+    sayDepth--;
+    if (!sayDepth) { show(dialogEl, false); show(subEl, false); show('#dlgtools', false); }
+  }
+}
+
+function choose(prompt, options, { cards = false } = {}) {
+  skipMode = false; autoMode = false; toggleTool('none');
+  choosing = true;
+  document.body.classList.add('choosing');
   return new Promise((resolve) => {
-    show(dialogEl);
+    show(subEl, false); show(dialogEl);
     dialogEl.classList.add('choosing');
+    dialogEl.classList.remove('action');
     dialogEl.classList.toggle('narr', !prompt.s);
     dialogEl.querySelector('.who').textContent = prompt.s || '';
     dialogEl.querySelector('.line').textContent = prompt.t || '';
     const box = dialogEl.querySelector('.choices');
+    box.classList.toggle('cards', cards);
     box.innerHTML = '';
     for (const [key, label] of options) {
       const b = document.createElement('button');
-      b.textContent = label;
-      b.disabled = label.startsWith('（');
+      b.innerHTML = cards ? `<small>${key === 'a' ? '做' : '或者'}</small>${label}` : label;
       b.onclick = (ev) => {
         ev.stopPropagation();
+        choosing = false;
+        document.body.classList.remove('choosing');
         dialogEl.classList.remove('choosing'); box.innerHTML = ''; show(dialogEl, false);
+        backlog.push({ s: '沈砚', t: `（${label}）` });
         resolve(key);
       };
       box.appendChild(b);
     }
   });
+}
+
+// 记忆以物件特写定格
+async function memoryCards(id) {
+  const p = PEOPLE[id];
+  for (const [i, m] of p.memories.entries()) {
+    const mc = $('#memcard');
+    mc.querySelector('img').src = lockImg(id, i === 0 ? 'object' : 'hand');
+    mc.querySelector('h3').textContent = m.title;
+    mc.querySelector('.mc-obj').textContent = `${p.name} · ${m.obj}`;
+    mc.querySelector('.mc-detail').textContent = m.detail;
+    show(mc); mc.style.animation = 'none'; void mc.offsetWidth; mc.style.animation = '';
+    await Promise.race([new Promise((r) => { mc.onclick = r; }), sleep(FAST ? 30 : 60000)]);
+    show(mc, false);
+    await sleep(250);
+  }
 }
 
 async function card(text) {
@@ -270,7 +375,7 @@ function confirmBox(msg) {
 // 记忆册
 function allMemories() {
   const out = [];
-  for (const id of ORDER) if (state.visited.includes(id)) for (const m of PEOPLE[id].memories) out.push({ ...m, who: PEOPLE[id].name });
+  for (const id of ORDER) if (state.visited.includes(id)) PEOPLE[id].memories.forEach((m, i) => out.push({ ...m, who: PEOPLE[id].name, id, i }));
   return out;
 }
 function toggleJournal(force) {
@@ -279,7 +384,7 @@ function toggleJournal(force) {
   if (open) {
     const mems = allMemories();
     j.querySelector('.list').innerHTML = mems.length ? mems.map((m) => `
-      <div class="mem"><h4>${m.title}</h4><div class="meta">${m.who} · ${m.obj}</div><p>${m.detail}</p></div>`).join('')
+      <div class="mem"><img src="${lockImg(m.id, m.i === 0 ? 'object' : 'hand')}" alt="" loading="lazy"><h4>${m.title}</h4><div class="meta">${m.who} · ${m.obj}</div><p>${m.detail}</p></div>`).join('')
       : '<p class="empty">还没有记下任何人。</p>';
     show(j); mode = mode === 'explore' ? 'journal' : mode;
   } else {
@@ -346,8 +451,24 @@ function faceEachOther(id) {
   const mid = a.clone().add(b).multiplyScalar(0.5);
   const dir = a.clone().sub(b).normalize();
   const side = new THREE.Vector3(dir.z, 0, -dir.x);
-  const camPos = b.clone().addScaledVector(dir, -2.6).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 1.55, 0));
-  shot(camPos, mid.add(new THREE.Vector3(0, 0.72, 0)), 2.4);
+  // 在肩后左右两侧、远近几档里挑一个不被石像、工棚挡住的机位
+  const look = mid.clone().add(new THREE.Vector3(0, 0.72, 0));
+  let best = null, bestScore = -Infinity;
+  for (const sgn of [1, -1]) for (const back of [2.6, 2.0, 1.5]) {
+    const c = b.clone().addScaledVector(dir, -back).addScaledVector(side, 1.5 * sgn).add(new THREE.Vector3(0, 1.55, 0));
+    let clear = Infinity;
+    for (const col of W.colliders) {
+      if (col.person) continue;
+      // 机位本身与「机位→看点」连线到障碍物的最近距离
+      const ab = new THREE.Vector2(look.x - c.x, look.z - c.z), ap = new THREE.Vector2(col.x - c.x, col.z - c.z);
+      const tt = THREE.MathUtils.clamp(ap.dot(ab) / ab.lengthSq(), 0, 1);
+      const d = Math.hypot(c.x + ab.x * tt - col.x, c.z + ab.y * tt - col.z) - col.r;
+      clear = Math.min(clear, d);
+    }
+    const score = Math.min(clear, 1.2) + back * 0.1;
+    if (score > bestScore) { bestScore = score; best = c; }
+  }
+  shot(best, look, 2.4);
 }
 
 async function idleTalk(id) {
@@ -357,7 +478,9 @@ async function idleTalk(id) {
   const line = state.visited.includes(id)
     ? { s: p.name, t: { zhoubo: '（他又低头去看石纹了。）', zhaocheng: '还有一趟，回头再说！', liuniang: '（她点点头，针没有停。）', lusheng: '光要变了，我得赶这一笔。', amu: '沈哥，回头再来帮我看榫！', xuwen: '册子还没誊完。' }[id] }
     : { s: '', t: `${p.name}正忙着。先去找${PEOPLE[currentTarget()].name}吧。` };
-  await say([line]);
+  await say([line], { who: state.visited.includes(id) ? id : null });
+  vignette(null);
+  setGait(W.people[id], 'work');
   follow(); mode = 'explore'; show('#hud');
 }
 
@@ -366,19 +489,26 @@ async function visit(id) {
   letterbox(true);
   const p = PEOPLE[id];
   faceEachOther(id);
-  await say(p.visit);
-  const key = await choose({ s: '', t: '你——' }, [['a', p.deeds.a.label], ['b', p.deeds.b.label]]);
+  setGait(W.people[id], 'idle');
+  playMusic(id);
+  await say(p.visit, { who: id });
+  vignette(lockImg(id, 'hand'));
+  const key = await choose({ s: '', t: '你——' }, [['a', p.deeds.a.label], ['b', p.deeds.b.label]], { cards: true });
   state.deeds[id] = key;
   if (id === 'zhoubo' && key === 'a') {
     const sp = W.people.zhoubo.position.clone().add(new THREE.Vector3(-1.6, 1.4, -1.0));
     for (let i = 0; i < 3; i++) { chisel(0.8); puff(sp); await sleep(350); }
   }
   if (id === 'amu' && key === 'a') { chisel(1.2); await sleep(200); }
-  await say(p.deeds[key].after);
+  await say(p.deeds[key].after, { who: id });
   state.visited.push(id);
   save();
+  vignette(null);
+  await memoryCards(id);
   letterbox(false);
-  for (const m of p.memories) { toast(`记下：${m.title}　（${p.name} · ${m.obj}）`); await sleep(1500); }
+  stopMusic(4);
+  setGait(W.people[id], 'work');
+  const nxt = currentTarget(); if (nxt) preloadMusic(nxt);
 
   const done = state.visited.length;
   if (done === ORDER.length) { await act2(); return; }
@@ -416,6 +546,7 @@ function resetPeople() {
     g.visible = true;
     g.position.set(x, 0, z);
     g.rotation.y = Math.atan2(-x, 2.5);
+    setGait(g, 'work');
   }
   W.player.visible = true;
 }
@@ -423,6 +554,7 @@ function resetPeople() {
 // ---------------- 序章 ----------------
 async function prologue() {
   mode = 'busy'; letterbox(true); show('#hud', false);
+  stopMusic(3); preloadMusic('zhoubo');
   setLight('morning');
   W.player.visible = true;
   // S0-1 余石远景：极缓横移
@@ -574,6 +706,7 @@ async function act2() {
   cut(STELE_POS.clone().add(new THREE.Vector3(1.6, 1.9, 4.6)), STELE_POS.clone().add(new THREE.Vector3(0, 1.2, 0)));
   await fade(false);
   letterbox(true);
+  playMusic('choice', { fade: 4 });
   await say(ACT2_INTRO);
   letterbox(false);
   await openEditor('act2');
@@ -584,10 +717,15 @@ async function act3() {
   state.stage = 'act3'; save();
   letterbox(true);
   steleShot(false);
-  const lines = [...ACT3_INTRO];
+  playMusic('choice', { fade: 4 });
   const recalls = ORDER.map((id) => PEOPLE[id].deeds[state.deeds[id] || 'b'].recall);
-  lines.splice(2, 0, ...recalls);
-  await say(lines);
+  await say(ACT3_INTRO.slice(0, 2));
+  // 他人视角的回忆：写实褪成水墨
+  document.body.classList.add('ink');
+  await say(recalls, { pictures: (ln) => ({ src: lockImg(NAME2ID[ln.s], 'front'), caption: ln.s, ink: true }) });
+  vignette(null);
+  document.body.classList.remove('ink');
+  await say(ACT3_INTRO.slice(2));
   letterbox(false);
   await openEditor('act3');
   await carve();
@@ -610,13 +748,13 @@ async function carve() {
     if (!skip) {
       let idx = -1, c = 0;
       for (let i = 0; i < cells.length; i++) if (cells[i] && ++c === k) { idx = i; break; }
-      if (idx >= 0) puff(W.stele.cellWorld(idx));
+      if (idx >= 0) { puff(W.stele.cellWorld(idx)); W.stele.setGlow(idx, 1); }
       chisel(0.6 + Math.random() * 0.4);
       await sleep(per);
     }
   }
   W.stele.draw(cells);
-  await sleep(900);
+  await sleep(FAST ? 30 : 2200);
   await act4();
 }
 
@@ -629,17 +767,21 @@ function personStatus(id) {
 async function act4() {
   state.stage = 'act4'; save();
   setLight('dusk');
-  // 众人立于余石前，半圆
-  ORDER.forEach((id, i) => {
+  playMusic('farewell', { fade: 5 });
+  placeAtStele();
+  // 众人从神道那头走回余石前，立成半圆
+  const walks = ORDER.map((id, i) => {
     const a = (-0.75 + i * 0.3) * Math.PI / 2;
     const g = W.people[id];
-    g.position.set(STELE_POS.x + Math.sin(a) * 4.2, 0, STELE_POS.z + 2.2 + Math.cos(a) * 3.0);
-    g.rotation.y = Math.atan2(STELE_POS.x - g.position.x, STELE_POS.z - g.position.z);
+    const to = new THREE.Vector3(STELE_POS.x + Math.sin(a) * 4.2, 0, STELE_POS.z + 2.2 + Math.cos(a) * 3.0);
+    const from = to.clone().add(new THREE.Vector3(Math.sin(a) * 3, 0, 9 + i * 0.8));
     g.visible = true;
+    return walkTo(g, from, to, FAST ? 0.05 : 3.2 + i * 0.35);
   });
-  placeAtStele();
-  shot(STELE_POS.clone().add(new THREE.Vector3(-2.5, 2.6, 9.5)), STELE_POS.clone().add(new THREE.Vector3(0, 1.1, 1.5)), 1.2);
-  await say(ACT4_INTRO);
+  shot(STELE_POS.clone().add(new THREE.Vector3(-2.5, 2.6, 9.5)), STELE_POS.clone().add(new THREE.Vector3(0, 1.1, 3)), 1.2);
+  await say(ACT4_INTRO.slice(0, 2));
+  await Promise.all(walks);
+  await say(ACT4_INTRO.slice(2));
   for (const id of ORDER) {
     const g = W.people[id];
     const look = g.position.clone().add(new THREE.Vector3(0, 1.45, 0));
@@ -648,7 +790,7 @@ async function act4() {
     g.rotation.y = Math.atan2(W.player.position.x - g.position.x, W.player.position.z - g.position.z);
     const p = PEOPLE[id];
     const d = p.deeds[state.deeds[id] || 'b'];
-    await say([{ s: p.name, t: d.farewell }, { s: p.name, t: p.bye[personStatus(id)] }]);
+    await say([{ s: p.name, t: d.farewell }, { s: p.name, t: p.bye[personStatus(id)] }], { who: id, pictures: () => null });
   }
   await finalChoice();
 }
@@ -665,6 +807,7 @@ async function finalChoice() {
     if (k === 'sign') {
       for (let i = 0; i < 3; i++) {
         cells[CAPACITY - 3 + i] = SIGNATURE[i];
+        W.stele.setGlow(CAPACITY - 3 + i, 1);
         W.stele.draw(cells);
         puff(W.stele.cellWorld(CAPACITY - 3 + i)); chisel(1); await sleep(600);
       }
@@ -677,7 +820,13 @@ async function finalChoice() {
   await say(ENDINGS[ending]);
   shot(STELE_POS.clone().add(new THREE.Vector3(0, 6, 22)), STELE_POS.clone().add(new THREE.Vector3(0, 2, -20)), 0.35);
   for (const id of ORDER) W.people[id].visible = false;
+  // 没刻上碑的人，工位上的物件在雾里淡去；只刻了简述的，淡一半
+  for (const id of ORDER) {
+    const st = personStatus(id);
+    if (st !== 'full') fadeObjects(W.owned[id] || [], st === 'none' ? 0 : 0.45, FAST ? 0.05 : 6);
+  }
   await say(ENDINGS.after);
+  stopMusic(6);
   state.stage = 'epilogue'; save();
   await epilogue();
 }
@@ -699,6 +848,8 @@ async function epilogue() {
   W.stele.group.rotation.z = 0.05;
   W.stele.group.position.y = -0.25;
   W.stele.draw(eroded, { weather: 1 });
+  document.body.classList.add('ink-soft');
+  playMusic('later', { fade: 6 });
   cut(STELE_POS.clone().add(new THREE.Vector3(-3.5, 2.2, 6)), STELE_POS.clone().add(new THREE.Vector3(0, 1, 0)));
   shot(STELE_POS.clone().add(new THREE.Vector3(1.5, 1.8, 4.5)), STELE_POS.clone().add(new THREE.Vector3(0, 1.1, 0)), 0.25);
   await fade(false);
@@ -728,6 +879,38 @@ async function epilogue() {
 }
 
 $('#btn-again').onclick = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } location.reload(); };
+
+// ---------------- 补间：人物行走、物件淡出 ----------------
+const tweens = [];
+function walkTo(g, from, to, dur) {
+  return new Promise((resolve) => {
+    g.position.copy(from);
+    g.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
+    setGait(g, 'walk');
+    tweens.push({ t: 0, dur, fn: (k) => {
+      g.position.lerpVectors(from, to, k);
+      if (k >= 1) { setGait(g, 'idle'); g.rotation.y = Math.atan2(STELE_POS.x - to.x, STELE_POS.z - to.z); resolve(); }
+    } });
+  });
+}
+function fadeObjects(objs, target, dur) {
+  const mats = [];
+  for (const o of objs) o.traverse((m) => {
+    if (!m.isMesh) return;
+    m.material = m.material.clone(); m.material.transparent = true; m.castShadow = target > 0.2;
+    mats.push(m.material);
+  });
+  tweens.push({ t: 0, dur, fn: (k) => { for (const mt of mats) mt.opacity = 1 + (target - 1) * k; } });
+}
+function updateTweens(dt) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i];
+    tw.t += dt;
+    const k = Math.min(1, tw.t / tw.dur);
+    tw.fn(k * k * (3 - 2 * k));
+    if (k >= 1) tweens.splice(i, 1);
+  }
+}
 
 // ---------------- 主循环 ----------------
 const clock = new THREE.Clock();
@@ -790,8 +973,10 @@ function movePlayer(dt) {
 }
 
 function setGait(obj, name, speed = 1) {
-  const acts = obj.userData.actions;
-  if (!acts || !acts[name]) return;
+  const acts = obj && obj.userData.actions;
+  if (!acts) return;
+  if (!acts[name]) name = name === 'work' || name === 'talk' ? 'idle' : name;
+  if (!acts[name]) return;
   acts[name].timeScale = speed;
   if (obj.userData.gait === name) return;
   const prev = acts[obj.userData.gait];
@@ -820,8 +1005,12 @@ function frame() {
     if (mode === 'explore') { movePlayer(dt); updatePrompt(); }
     else { show('#prompt', false); setGait(W.player, 'idle'); }
     if (W.player.userData.mixer) W.player.userData.mixer.update(dt);
+    for (const id of ORDER) { const mx = W.people[id].userData.mixer; if (mx && W.people[id].visible) mx.update(dt); }
+    W.stele.tick(dt);
+    updateTweens(dt);
     // NPC 呼吸
     for (const id of ORDER) {
+      if (W.people[id].userData.mixer) continue;
       const inner = W.people[id].userData.inner;
       inner.scale.y = 1 + Math.sin(t * 1.6 + id.length) * 0.006;
     }
@@ -882,6 +1071,8 @@ async function boot() {
     await fade(true, true);
     await prologue();
   };
+  // 标题页：第一次触碰时才能出声（浏览器自动播放限制）
+  $('#title').addEventListener('pointerdown', () => { initAudio(); playMusic('title', { fade: 3 }); }, { once: true });
   $('#btn-continue').onclick = async () => { initAudio(); await fade(true, true); await resume(saved); };
   window.__ns = { get state() { return state; }, get mode() { return mode; }, W, camera, PEOPLE };
   document.body.dataset.ready = '1';

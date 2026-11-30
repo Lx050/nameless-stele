@@ -221,6 +221,7 @@ function buildHouse(scene, x, z, rot) {
   grp.position.set(x, 0, z); grp.rotation.y = rot;
   grp.userData.site = true;
   scene.add(grp);
+  return grp;
 }
 
 // ---------- 余石 ----------
@@ -261,7 +262,16 @@ export class Stele {
     return c;
   }
   // cells: 100 格（竖排、自右向左）；lost 格画风化斑
+  // 刚刻下的字先泛浅金（语义色），再褪回石色；glow[i] ∈ [0,1]
+  setGlow(i, v = 1) { this.glow = this.glow || new Float32Array(100); this.glow[i] = v; }
+  tick(dt) {
+    if (!this.glow || !this.last) return;
+    let any = false;
+    for (let i = 0; i < this.glow.length; i++) if (this.glow[i] > 0) { this.glow[i] = Math.max(0, this.glow[i] - dt * 0.55); any = true; }
+    if (any) this.draw(this.last.cells, this.last.opts);
+  }
   draw(cells, { upto = Infinity, lostMark = '□', weather = 0 } = {}) {
+    this.last = { cells, opts: { upto, lostMark, weather } };
     const x = this.canvas.getContext('2d');
     x.drawImage(this.base, 0, 0);
     if (weather) {
@@ -286,8 +296,14 @@ export class Stele {
         x.beginPath(); x.ellipse(cx, cy, cw * 0.38, ch * 0.3, i, 0, 7); x.fill();
         return;
       }
+      const gl = this.glow ? this.glow[i] : 0;
       x.fillStyle = 'rgba(255,255,255,.35)'; x.fillText(ch_, cx + 2, cy + 3);
-      x.fillStyle = '#2a302e'; x.fillText(ch_, cx, cy);
+      if (gl > 0) {
+        // 浅金 #d9b36a → 石色 #2a302e
+        const mix = (a, b) => Math.round(a + (b - a) * (1 - gl));
+        x.save(); x.shadowColor = `rgba(240,205,130,${0.8 * gl})`; x.shadowBlur = 28 * gl;
+        x.fillStyle = `rgb(${mix(217, 42)},${mix(179, 48)},${mix(106, 46)})`; x.fillText(ch_, cx, cy); x.restore();
+      } else { x.fillStyle = '#2a302e'; x.fillText(ch_, cx, cy); }
     });
     this.tex.needsUpdate = true;
   }
@@ -321,8 +337,22 @@ export const MODEL_FILE = {
 };
 const HEIGHT = { shenyan: 1.72, zhoubo: 1.62, zhaocheng: 1.76, liuniang: 1.6, lusheng: 1.72, amu: 1.7, xuwen: 1.72 };
 
-// 已绑骨并带「走 / 站」动作的人物（assets/models/<id>_anim.glb）
-const ANIMATED = new Set(['shenyan']);
+// 已绑骨并带动作的人物（assets/models/<id>_anim.glb），由 manifest.json 中的 "<id>_anim" 条目决定
+let ANIMATED = new Set();
+async function loadAnimatedList() {
+  try {
+    const m = await (await fetch('assets/models/manifest.json')).json();
+    ANIMATED = new Set(Object.keys(m).filter((k) => k.endsWith('_anim') && m[k].glb).map((k) => k.slice(0, -5)));
+  } catch (e) { ANIMATED = new Set(); }
+}
+
+// 动作角色：idle 站立 / talk 说话 / walk 行走 / work 各自的劳作或姿态
+function clipRole(name) {
+  if (/walk/i.test(name)) return 'walk';
+  if (/talking/i.test(name)) return 'talk';
+  if (/^idle_loop$/i.test(name)) return 'idle';
+  return 'work';
+}
 
 export async function makePerson(id, color = '#8a7a66') {
   // 优先使用绑骨并带动作的版本（<id>_anim.glb）
@@ -334,21 +364,24 @@ export async function makePerson(id, color = '#8a7a66') {
   g.userData.inner = obj;
   if (anim && anim.animations.length) {
     const mixer = new THREE.AnimationMixer(obj);
-    const clip = (re) => anim.animations.find((c) => re.test(c.name));
     const actions = {};
-    for (const [k, re] of [['walk', /walk/i], ['idle', /idle/i]]) {
-      const c = clip(re);
-      if (c) actions[k] = mixer.clipAction(c);
+    for (const c of anim.animations) {
+      const role = clipRole(c.name);
+      if (!actions[role]) actions[role] = mixer.clipAction(c);
     }
+    if (!actions.idle) actions.idle = actions.work || Object.values(actions)[0];
     g.userData.mixer = mixer;
     g.userData.actions = actions;
-    if (actions.idle) actions.idle.play();
+    actions.idle.play();
+    g.userData.gait = 'idle';
+    mixer.update(Math.random() * 2); // 错开各人的动作相位
   }
   return g;
 }
 
 // ---------- 整体搭建 ----------
 export async function buildWorld(scene, onProgress = () => {}) {
+  await loadAnimatedList();
   const colliders = [];
   const ground = buildGround(scene);
   buildMountains(scene);
@@ -375,28 +408,31 @@ export async function buildWorld(scene, onProgress = () => {}) {
 
   // 各工坊
   const P = (id) => PEOPLE[id].pos;
-  const st = (name, pos, size, rot = 0, by = 'max', r = 1.2) => {
+  const owned = {};
+  const st = (name, pos, size, rot = 0, by = 'max', r = 1.2, owner = null) => {
     colliders.push({ x: pos[0], z: pos[1], r });
-    return track(place(scene, name, { pos, size, rot, by, site: true }));
+    const p = place(scene, name, { pos, size, rot, by, site: true });
+    if (owner) p.then((o) => (owned[owner] = owned[owner] || []).push(o));
+    return track(p);
   };
   // 周伯：将成的石象 + 石作台
   st('elephant', [P('zhoubo')[0] - 3.2, P('zhoubo')[1] - 1.5], 2.0, Math.PI * 0.5, 'y', 1.7);
-  st('mason_bench', [P('zhoubo')[0] - 0.4, P('zhoubo')[1] + 1.6], 1.6, 0.3);
+  st('mason_bench', [P('zhoubo')[0] - 0.4, P('zhoubo')[1] + 1.6], 1.6, 0.3, 'max', 1.2, 'zhoubo');
   st('work_shed', [-16, -11], 4.6, 0.2, 'y', 2.4);
   // 赵成：拖排青石
-  st('stone_sledge', [P('zhaocheng')[0] + 2.2, P('zhaocheng')[1] - 0.6], 2.4, -0.4, 'max', 1.5);
+  st('stone_sledge', [P('zhaocheng')[0] + 2.2, P('zhaocheng')[1] - 0.6], 2.4, -0.4, 'max', 1.5, 'zhaocheng');
   // 柳娘：矮屋 + 织作案
-  buildHouse(scene, P('liuniang')[0] - 4.5, P('liuniang')[1], Math.PI / 2);
+  owned.liuniang = [buildHouse(scene, P('liuniang')[0] - 4.5, P('liuniang')[1], Math.PI / 2)];
   colliders.push({ x: P('liuniang')[0] - 4.5, z: P('liuniang')[1], r: 3.4 });
-  st('weaving_table', [P('liuniang')[0] - 1.2, P('liuniang')[1] + 1.3], 1.3, 0.2, 'max', 0.8);
+  st('weaving_table', [P('liuniang')[0] - 1.2, P('liuniang')[1] + 1.3], 1.3, 0.2, 'max', 0.8, 'liuniang');
   // 陆生：画案 + 未成石兽
-  st('sketch_table', [P('lusheng')[0] + 0.6, P('lusheng')[1] + 1.4], 1.5, -0.3, 'max', 0.9);
-  st('rough_beast', [P('lusheng')[0] + 3.2, P('lusheng')[1] - 1.0], 2.0, -Math.PI / 2, 'y', 1.5);
+  st('sketch_table', [P('lusheng')[0] + 0.6, P('lusheng')[1] + 1.4], 1.5, -0.3, 'max', 0.9, 'lusheng');
+  st('rough_beast', [P('lusheng')[0] + 3.2, P('lusheng')[1] - 1.0], 2.0, -Math.PI / 2, 'y', 1.5, 'lusheng');
   // 阿木：屋架
-  st('timber_frame', [P('amu')[0] - 3.4, P('amu')[1] - 0.5], 4.2, 0.4, 'max', 2.2);
+  st('timber_frame', [P('amu')[0] - 3.4, P('amu')[1] - 0.5], 4.2, 0.4, 'max', 2.2, 'amu');
   // 许文：工棚 + 书案
-  st('work_shed', [P('xuwen')[0] + 2.6, P('xuwen')[1] - 0.8], 4.4, -0.3, 'y', 2.0);
-  st('scribe_desk', [P('xuwen')[0] + 1.3, P('xuwen')[1] + 0.2], 1.3, -0.3, 'max', 0.8);
+  st('work_shed', [P('xuwen')[0] + 2.6, P('xuwen')[1] - 0.8], 4.4, -0.3, 'y', 2.0, 'xuwen');
+  st('scribe_desk', [P('xuwen')[0] + 1.3, P('xuwen')[1] + 0.2], 1.3, -0.3, 'max', 0.8, 'xuwen');
   st('work_shed', [15, -40], 4.6, -0.4, 'y', 2.4);
 
   // 人物
@@ -417,7 +453,7 @@ export async function buildWorld(scene, onProgress = () => {}) {
   scene.add(player);
 
   await Promise.all(jobs);
-  return { ground, stele, people, player, colliders };
+  return { ground, stele, people, player, colliders, owned };
 }
 
 export { heightAt };

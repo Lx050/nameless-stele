@@ -166,3 +166,84 @@ button:disabled { opacity: .35; cursor: not-allowed; }
   #goal { font-size: 13px; }
   #day { font-size: 18px; }
 }
+
+/* ---------- 纸纹与墨色（意境层，只附着在画面边缘） ---------- */
+#paper { position: absolute; inset: 0; pointer-events: none; z-index: 4; opacity: .16; mix-blend-mode: multiply;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(40,44,42,.55) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .42  0 0 0 0 .36  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  transition: opacity 1.6s ease; }
+#scene { transition: filter 1.6s ease; }
+body.ink #scene { filter: grayscale(1) contrast(1.18) brightness(1.06); }
+body.ink #paper { opacity: .5; }
+body.ink-soft #scene { filter: grayscale(.55) contrast(1.05) brightness(1.02); }
+body.ink-soft #paper { opacity: .32; }
+
+/* ---------- 画面小窗：锁定图（手、物件、人物） ---------- */
+#vignette { position: absolute; z-index: 19; margin: 0; left: max(16px, calc(50% - 560px)); bottom: calc(9vh + 20px);
+  width: min(300px, 26vw); aspect-ratio: 3 / 4; overflow: hidden; background: #d9d6ce;
+  box-shadow: 0 12px 36px rgba(0,0,0,.28); border: 6px solid #e9e6df; outline: 1px solid rgba(35,39,42,.25); }
+#vignette img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease; }
+#vignette img.on { opacity: 1; animation: kenburns 14s ease-out forwards; }
+#vignette.ink img { filter: grayscale(1) contrast(1.2) sepia(.15); }
+@keyframes kenburns { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.14) translate(-2%, -2%); } }
+#vignette figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 6px; font-size: 13px; letter-spacing: .2em;
+  color: #f1eee7; background: linear-gradient(transparent, rgba(20,22,24,.6)); }
+#vignette figcaption:empty { display: none; }
+body.has-vignette #dialog { left: calc(50% + min(150px, 13vw)); width: min(640px, calc(100% - 32px - min(300px, 26vw) - 24px)); }
+
+/* ---------- 旁白字幕：放在黑边里，像片子 ---------- */
+#subtitle { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 21; width: min(900px, calc(100% - 32px));
+  min-height: 9vh; display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
+  color: #ece9e1; font-size: clamp(16px, 2.1vw, 20px); letter-spacing: .12em; line-height: 1.6; padding: 6px 0; }
+body:not(.boxed) #subtitle { bottom: 18px; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
+body:not(.boxed) #subtitle::before { content: ''; position: absolute; inset: -14px -40px; z-index: -1;
+  background: radial-gradient(ellipse at center, rgba(20,22,24,.55), transparent 70%); }
+
+/* 动作说明（不说话的时候）：灰色、无引号 */
+#dialog.action .line { color: var(--stone-dark); font-style: italic; letter-spacing: .06em; }
+#dialog.action .line::before { content: '— '; }
+
+/* ---------- 对白工具：回看 / 自动 / 快进 ---------- */
+#dlgtools { position: absolute; right: 16px; top: calc(9vh + 12px); z-index: 22; display: flex; gap: 6px; }
+#dlgtools button { font-family: inherit; font-size: 13px; padding: 4px 10px; letter-spacing: .1em; cursor: pointer;
+  border: 1px solid rgba(233,230,223,.5); background: rgba(20,22,24,.45); color: #e9e6df; }
+#dlgtools button.on { background: #e9e6df; color: var(--ink); }
+#backlog .list { overflow: auto; padding: 14px 20px 40px; max-width: 760px; width: 100%; margin: 0 auto; }
+#backlog .bl { padding: 8px 0; border-bottom: 1px dashed rgba(35,39,42,.15); line-height: 1.7; }
+#backlog .bl b { font-weight: 400; color: var(--stone-dark); letter-spacing: .2em; margin-right: 10px; }
+#backlog .bl.narr { color: var(--ink-soft); }
+
+/* ---------- 行为选择：卡片 ---------- */
+#dialog .choices.cards { flex-direction: row; gap: 12px; }
+#dialog .choices.cards button { flex: 1; padding: 16px 16px 14px; font-size: 17px; line-height: 1.6; text-align: left;
+  border: 1px solid rgba(35,39,42,.35); background: rgba(255,255,255,.55); position: relative; }
+#dialog .choices.cards button small { display: block; font-size: 12px; letter-spacing: .3em; color: var(--stone-dark); margin-bottom: 6px; }
+#dialog .choices.cards button:hover { border-color: var(--ink); background: #fff; transform: translateY(-2px); }
+#dialog .choices.cards button { transition: transform .2s, background .2s; }
+
+/* ---------- 记忆卡：物件特写定格 ---------- */
+#memcard { position: absolute; inset: 0; z-index: 36; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(20,22,24,.72); cursor: pointer; animation: fadein .6s ease; padding: 16px; }
+@keyframes fadein { from { opacity: 0; } }
+.mc-inner { display: flex; gap: 0; background: var(--paper); max-width: 760px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.mc-inner img { width: 46%; aspect-ratio: 1; object-fit: cover; display: block; animation: kenburns 9s ease-out forwards; }
+.mc-text { padding: 26px 26px 22px; flex: 1; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.mc-tag { margin: 0 0 6px; font-size: 13px; letter-spacing: .5em; color: var(--gold); }
+.mc-text h3 { margin: 0 0 4px; font-weight: 400; font-size: 28px; letter-spacing: .2em; }
+.mc-obj { margin: 0 0 14px; font-size: 14px; color: var(--stone-dark); letter-spacing: .1em; }
+.mc-detail { margin: 0; line-height: 1.9; font-size: 16px; color: var(--ink-soft); }
+.mc-next { color: rgba(233,230,223,.7); font-size: 13px; letter-spacing: .3em; margin-top: 18px; }
+
+#journal .mem img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; margin-bottom: 8px; }
+
+@media (max-width: 760px) {
+  #vignette { left: 50%; transform: translateX(-50%); top: calc(9vh + 52px); bottom: auto; width: min(46vw, 200px); border-width: 4px; }
+  body.choosing #vignette { display: none; }
+  body.has-vignette #dialog { left: 50%; width: calc(100% - 32px); }
+  #dialog .choices.cards { flex-direction: column; }
+  .mc-inner { flex-direction: column; max-width: 420px; }
+  .mc-inner img { width: 100%; aspect-ratio: 4 / 3; }
+  .mc-text { padding: 18px; }
+  #dlgtools { top: calc(9vh + 8px); right: 10px; }
+}
