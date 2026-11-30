@@ -43,12 +43,19 @@ ASSETS = [
     dict(id="work_shed", kind="text", prompt="明代工地简易工棚：四根木柱撑起茅草与芦席顶，三面敞开，棚下堆少量石料，" + STYLE),
 ]
 
-def call(method, path, body=None):
+def call(method, path, body=None, tries=6):
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(API + path, data=data, method=method,
-                                 headers={"Authorization": KEY, "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read())
+    for i in range(tries):
+        req = urllib.request.Request(API + path, data=data, method=method,
+                                     headers={"Authorization": KEY, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read())
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as e:
+            # gateway hiccups: retry with backoff (a create may then be retried, so only for 5xx/network)
+            if isinstance(e, urllib.error.HTTPError) and e.code < 500 or i == tries - 1:
+                raise
+            time.sleep(5 * (i + 1))
 
 def resolve(url):
     class NoRedirect(urllib.request.HTTPRedirectHandler):

@@ -321,9 +321,12 @@ export const MODEL_FILE = {
 };
 const HEIGHT = { shenyan: 1.72, zhoubo: 1.62, zhaocheng: 1.76, liuniang: 1.6, lusheng: 1.72, amu: 1.7, xuwen: 1.72 };
 
+// 已绑骨并带「走 / 站」动作的人物（assets/models/<id>_anim.glb）
+const ANIMATED = new Set(['shenyan']);
+
 export async function makePerson(id, color = '#8a7a66') {
   // 优先使用绑骨并带动作的版本（<id>_anim.glb）
-  const anim = await loadModel(MODEL_FILE[id] + '_anim');
+  const anim = ANIMATED.has(id) ? await loadModel(MODEL_FILE[id] + '_anim') : null;
   const src = anim || await loadModel(MODEL_FILE[id]);
   const obj = src ? fit(prep(anim ? src.scene : src.scene.clone(true)), HEIGHT[id]) : fallbackPerson(color)();
   const g = new THREE.Group();

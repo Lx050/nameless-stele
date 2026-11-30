@@ -100,5 +100,20 @@
   "prompt": "明代工地简易工棚：四根木柱撑起茅草与芦席顶，三面敞开，棚下堆少量石料，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
   "taskId": 9091492,
   "glb": "work_shed.glb"
+ },
+ "shenyan_anim": {
+  "source": "shenyan",
+  "animations": [
+   "Walk_Loop",
+   "Idle_Loop"
+  ],
+  "rigUrl": "https://qhsmodel.kujiale.com/ai-generate/3/9118103-1.glb",
+  "rigTask": 9117825,
+  "retargetTask": 9118245,
+  "glb": "shenyan_anim.glb",
+  "aposeImageTask": 9096364,
+  "aposeImage": "https://qhmtl-cos.kujiale.com/materialtexture/ac8/68b/80e92b8de7bc13abf3bf2263c3670963b9fab3f.png",
+  "aposeModelTask": 9117314,
+  "note": "A 字站姿图由锁定图经 multimodal-to-image 生成；重定向输出的动画名为 animation_1/2，已按请求顺序改名为 Walk_Loop / Idle_Loop"
  }
 }

@@ -73,6 +73,17 @@ python3 -m http.server 8000
 
 也可以直接部署到任意静态托管（如 GitHub Pages，指向 `game/` 目录）。
 
+### 部署到 Vercel + Cloudflare 域名
+
+仓库根目录的 `vercel.json` 已配置为纯静态站点：不安装依赖、不构建，直接发布 `game/` 目录。
+
+1. Vercel → Add New → Project → 导入本仓库，Framework Preset 保持 **Other**，其余默认，Deploy。
+2. Vercel 项目 → Settings → Domains → 添加你的域名（如 `stele.example.com`）。
+3. Cloudflare → 该域名的 DNS：
+   - 子域名：添加 `CNAME`，名称 `stele`，目标 `cname.vercel-dns.com`；
+   - 根域名：添加 `A` 记录指向 Vercel 在 Domains 页面给出的 IP（目前为 `76.76.21.21`）。
+   - 代理状态建议先设为 **仅 DNS（灰云）**，等 Vercel 显示证书签发成功后再按需打开橙云；若打开橙云，Cloudflare 的 SSL/TLS 模式须为 **Full (strict)**，否则会出现重定向循环。
+
 ### 操作
 
 | 操作 | 键鼠 | 触屏 |
@@ -106,7 +117,7 @@ game/
   preview.html     模型预览页（?m=shenyan,zhoubo）
 tools/
   aholo_gen.py         调用 Aholo Lux3D 图生 3D / 文生 3D 生成全部模型
-  aholo_rig.py         可选：人物自动绑骨 + 动作重定向（走路 / 站立），产出 <id>_anim.glb 后游戏自动使用
+  aholo_rig.py         人物自动绑骨 + 动作重定向（走路 / 站立），产出 <id>_anim.glb（需 T / A 字站姿模型）
   optimize_models.sh   贴图压到 1024 WebP、顶点量化，原始文件放 models/raw/（不入库）
   subset_font.py       按游戏实际用字裁剪字体
 ```
@@ -117,7 +128,7 @@ tools/
 - 石像生（卧象、立马）、未成石兽、拖排青石、屋架、石作台、织作案、书案、画案、工棚：按「实中生意」基调写文生 3D 提示词生成（见 `tools/aholo_gen.py`）。
 - 余石本体与碑面为程序化生成，碑文实时绘制到贴图上；地形、远山、树木、散落石料亦为程序化。
 - 任一模型缺失时，游戏会用简单几何体代替，流程不受影响。
-- 主角目前用程序化的步行起伏，没有骨骼动画。Aholo 自动绑骨要求 T / A 字站姿，锁定图里的姿势不满足；已用多模态生图得到沈砚的 A 字站姿图（与锁定图一致），但生成账户积分用完，图生 3D → 绑骨 → 走路 / 站立动作这一步未完成。补上后把 `shenyan_anim.glb` 放进 `game/assets/models/` 即可，代码已支持。
+- 主角沈砚带骨骼动画（行走 / 站立）。Aholo 自动绑骨要求 T / A 字站姿，而锁定图中沈砚屈肘、双臂贴身且手持锤凿，直接绑骨会被拒（`MODEL_NOT_RIGGABLE`）。做法：先用多模态生图把锁定图改成同一人物的 A 字站姿（不持工具），再图生 3D → 自动绑骨 → 重定向 `Walk_Loop` / `Idle_Loop`，得到 `shenyan_anim.glb`；游戏优先加载它，缺失时退回静态模型 + 程序化步行起伏。
 
 重新生成（需 Aholo API key，放在 `AHOLO_API_KEY` 环境变量）：
 

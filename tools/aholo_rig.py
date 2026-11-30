@@ -6,6 +6,9 @@ Usage: python3 tools/aholo_rig.py <id> <upload.glb> <Anim1,Anim2,...>
                 e.g. made with `gltf-transform resize` + `gltf-transform jpeg --formats '*'`.
 Output: game/assets/models/<id>_anim.glb (all clips combined, in place); run
 tools/optimize_models.sh afterwards to shrink it.
+Note: the service names the combined clips animation_1, animation_2, ... in request
+order; rename them (e.g. with @gltf-transform/core) so the game finds /walk/ and /idle/.
+The model must be in T- or A-pose, otherwise rigging fails with MODEL_NOT_RIGGABLE.
 """
 import json, os, sys, time, urllib.request
 
