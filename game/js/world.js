@@ -44,10 +44,17 @@ function prep(obj) {
   return obj;
 }
 
+// 各生成模型的正面朝向修正（使正面朝 +Z）
+const YAW = { horse: -Math.PI / 2 };
+
 async function place(scene, name, { pos, size, by = 'y', rot = 0, fallback, site = false }) {
   const src = await loadModel(name);
   let obj;
-  if (src) obj = fit(prep(src.scene.clone(true)), size, by);
+  if (src) {
+    const inner = prep(src.scene.clone(true));
+    inner.rotation.y = YAW[name] || 0;
+    obj = fit(inner, size, by);
+  }
   else obj = fallback ? fallback() : new THREE.Group();
   obj.position.set(pos[0], 0, pos[1]);
   obj.rotation.y = rot;
@@ -175,7 +182,7 @@ function buildStones(scene, colliders) {
   // 散落石料
   const g = new THREE.BoxGeometry(1, 1, 1);
   const stoneTex = canvasTex(256, 256, (c, w, h) => speckle(c, w, h, '#8a938f', ['#737c78', '#a3aba7', '#656d69', '#b3b9b5'], 1400, 5));
-  const mat = new THREE.MeshStandardMaterial({ map: stoneTex, color: '#c9cfcb', roughness: 0.95 });
+  const mat = new THREE.MeshStandardMaterial({ map: stoneTex, color: '#e2e5e1', roughness: 0.95 });
   const spots = [[-5, -8], [5.5, -12], [-14, -20], [13, -22], [12, -31], [-4.5, -30], [4.5, -44], [-15, -52], [14, -58], [-4.6, -72], [13, -70], [-14, -82], [16, -84], [-17, -6]];
   const N = spots.length * 4;
   const inst = new THREE.InstancedMesh(g, mat, N);

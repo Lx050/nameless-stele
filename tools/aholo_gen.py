@@ -38,7 +38,7 @@ ASSETS = [
     dict(id="timber_frame", kind="text", prompt="一座尚未完成的小木屋骨架：几根立柱和横梁以榫卯连接，没有墙和屋顶，旁边散落木料和木屑，" + STYLE),
     dict(id="mason_bench", kind="text", prompt="旧木石匠工作台，台面放着扁头铁凿、小铁锤、木槌和一块带浅浮雕纹样的裂纹青石，粗麻垫布，" + STYLE),
     dict(id="weaving_table", kind="text", prompt="矮木案上放着竹编笸箩、麻线团、叠好的粗麻布件和一个素面抽绳旧布袋，" + STYLE),
-    dict(id="scribe_desk", kind="text", prompt="明代书吏的矮木书案：摞着线装文书卷宗、砚台、毛笔笔架、纸卷，纸面无可读文字，" + STYLE),
+    dict(id="scribe_desk", kind="text", prompt="一张旧木矮书桌，桌面上放着一摞线装旧书、一方石砚、一个笔架挂着几支毛笔、两卷纸，" + STYLE),
     dict(id="sketch_table", kind="text", prompt="画师的木画案：铺着画有石兽线稿的宣纸（线条抽象无文字）、镇纸、笔洗和几支毛笔，" + STYLE),
     dict(id="work_shed", kind="text", prompt="明代工地简易工棚：四根木柱撑起茅草与芦席顶，三面敞开，棚下堆少量石料，" + STYLE),
 ]

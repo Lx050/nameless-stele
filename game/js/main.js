@@ -190,7 +190,7 @@ function waitAdvance() { return new Promise((r) => { advance = r; }); }
 const dialogEl = $('#dialog');
 dialogEl.addEventListener('click', () => { if (advance && !dialogEl.classList.contains('choosing')) { const a = advance; advance = null; a(); } });
 addEventListener('keydown', (e) => {
-  if (['Space', 'Enter', 'KeyE'].includes(e.code) && advance && !dialogEl.classList.contains('choosing') && !dialogEl.classList.contains('hidden')) {
+  if (['Space', 'Enter', 'KeyE'].includes(e.code) && !e.defaultPrevented && advance && !dialogEl.classList.contains('choosing') && !dialogEl.classList.contains('hidden')) {
     e.preventDefault(); const a = advance; advance = null; a();
   }
 });
@@ -553,6 +553,12 @@ function openEditor(phase) {
   });
 }
 
+// 沈砚立在碑左侧（碑文自右列起刻，不挡字）
+function placeAtStele() {
+  W.player.position.set(STELE_POS.x - 1.05, 0, STELE_POS.z + 0.8);
+  W.player.rotation.y = Math.atan2(STELE_POS.x - W.player.position.x, STELE_POS.z + 0.2 - W.player.position.z);
+}
+
 function steleShot(close = false) {
   const s = STELE_POS;
   if (close) shot(s.clone().add(new THREE.Vector3(0, 1.4, 2.1)), s.clone().add(new THREE.Vector3(0, 1.38, 0)), 1.8);
@@ -564,7 +570,7 @@ async function act2() {
   await fade(true, true);
   state.stage = 'act2'; save();
   setLight('stele'); resetPeople();
-  W.player.position.set(0.9, 0, 4.2); W.player.rotation.y = Math.PI * 0.9;
+  placeAtStele();
   cut(STELE_POS.clone().add(new THREE.Vector3(1.6, 1.9, 4.6)), STELE_POS.clone().add(new THREE.Vector3(0, 1.2, 0)));
   await fade(false);
   letterbox(true);
@@ -589,6 +595,7 @@ async function act3() {
 
 async function carve() {
   const { cells } = compose(true);
+  placeAtStele();
   state.cells = cells; state.stage = 'carved'; save();
   letterbox(true);
   steleShot(true);
@@ -630,8 +637,7 @@ async function act4() {
     g.rotation.y = Math.atan2(STELE_POS.x - g.position.x, STELE_POS.z - g.position.z);
     g.visible = true;
   });
-  W.player.position.set(STELE_POS.x + 0.9, 0, STELE_POS.z + 1.4);
-  W.player.rotation.y = Math.PI * 0.2;
+  placeAtStele();
   shot(STELE_POS.clone().add(new THREE.Vector3(-2.5, 2.6, 9.5)), STELE_POS.clone().add(new THREE.Vector3(0, 1.1, 1.5)), 1.2);
   await say(ACT4_INTRO);
   for (const id of ORDER) {
