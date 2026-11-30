@@ -125,7 +125,10 @@
    "Push_Loop"
   ],
   "pose": "T",
-  "aposeImageTask": 9158068
+  "aposeImageTask": 9158068,
+  "aposeImage": "https://qhmtl-cos.kujiale.com/materialtexture/47d/96a/2b6f0ae7e923e49075b50287810e45c47010a5e0.png",
+  "aposeImageJpeg": "https://holo-cos.aholo3d.cn/resource/platform/temp/2026/12/01/NMG3WMYKTIHCYAABAAAAACQ8.jpg",
+  "aposeModelTask": 9158081
  },
  "lusheng_anim": {
   "source": "lusheng",
