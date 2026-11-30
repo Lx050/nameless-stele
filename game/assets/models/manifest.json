@@ -1,0 +1,119 @@
+{
+ "shenyan": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/sjM3dlEFbB",
+  "taskId": 9081117,
+  "glb": "shenyan.glb"
+ },
+ "zhoubo": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/orI4gAUAtV",
+  "taskId": 9081889,
+  "glb": "zhoubo.glb"
+ },
+ "zhaocheng": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/nqSioZ4twr",
+  "taskId": 9092571,
+  "glb": "zhaocheng.glb"
+ },
+ "liuniang": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/PQKUwHbkwd",
+  "taskId": 9093557,
+  "glb": "liuniang.glb"
+ },
+ "lusheng": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/SJ3raWCjMc",
+  "taskId": 9094250,
+  "glb": "lusheng.glb"
+ },
+ "amu": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/PApVw4rV0t",
+  "taskId": 9083199,
+  "glb": "amu.glb"
+ },
+ "xuwen": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/6AueCDZnjt",
+  "taskId": 9095244,
+  "glb": "xuwen.glb"
+ },
+ "elephant": {
+  "kind": "text",
+  "prompt": "明代陵墓神道石像生：一尊青白石雕卧象，造型浑厚古朴，石材表面有凿痕与风化，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9084105,
+  "glb": "elephant.glb"
+ },
+ "horse": {
+  "kind": "text",
+  "prompt": "明代陵墓神道石像生：一尊青白石雕立马，体态敦实，石材凿痕清晰，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9084992,
+  "glb": "horse.glb"
+ },
+ "rough_beast": {
+  "kind": "text",
+  "prompt": "一块尚未完成的石雕：青石大块上只粗凿出蹲坐石兽的大致轮廓，头部已成形，身体仍是方整石料，表面满是新鲜凿痕，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9086014,
+  "glb": "rough_beast.glb"
+ },
+ "stone_sledge": {
+  "kind": "text",
+  "prompt": "一块方整青石料放在木制拖排和圆木滚杠上，粗麻绳捆扎，绳头散落，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9086506,
+  "glb": "stone_sledge.glb"
+ },
+ "timber_frame": {
+  "kind": "text",
+  "prompt": "一座尚未完成的小木屋骨架：几根立柱和横梁以榫卯连接，没有墙和屋顶，旁边散落木料和木屑，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9087386,
+  "glb": "timber_frame.glb"
+ },
+ "mason_bench": {
+  "kind": "text",
+  "prompt": "旧木石匠工作台，台面放着扁头铁凿、小铁锤、木槌和一块带浅浮雕纹样的裂纹青石，粗麻垫布，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9088316,
+  "glb": "mason_bench.glb"
+ },
+ "weaving_table": {
+  "kind": "text",
+  "prompt": "矮木案上放着竹编笸箩、麻线团、叠好的粗麻布件和一个素面抽绳旧布袋，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9089194,
+  "glb": "weaving_table.glb"
+ },
+ "scribe_desk": {
+  "kind": "text",
+  "prompt": "一张旧木矮书桌，桌面上放着一摞线装旧书、一方石砚、一个笔架挂着几支毛笔、两卷纸，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9096347,
+  "glb": "scribe_desk.glb"
+ },
+ "sketch_table": {
+  "kind": "text",
+  "prompt": "画师的木画案：铺着画有石兽线稿的宣纸（线条抽象无文字）、镇纸、笔洗和几支毛笔，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9090446,
+  "glb": "sketch_table.glb"
+ },
+ "work_shed": {
+  "kind": "text",
+  "prompt": "明代工地简易工棚：四根木柱撑起茅草与芦席顶，三面敞开，棚下堆少量石料，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9091492,
+  "glb": "work_shed.glb"
+ },
+ "shenyan_anim": {
+  "source": "shenyan",
+  "animations": [
+   "Walk_Loop",
+   "Idle_Loop"
+  ],
+  "rigUrl": "https://qhsmodel.kujiale.com/ai-generate/3/9118103-1.glb",
+  "rigTask": 9117825,
+  "retargetTask": 9118245,
+  "glb": "shenyan_anim.glb",
+  "aposeImageTask": 9096364,
+  "aposeImage": "https://qhmtl-cos.kujiale.com/materialtexture/ac8/68b/80e92b8de7bc13abf3bf2263c3670963b9fab3f.png",
+  "aposeModelTask": 9117314,
+  "note": "A 字站姿图由锁定图经 multimodal-to-image 生成；重定向输出的动画名为 animation_1/2，已按请求顺序改名为 Walk_Loop / Idle_Loop"
+ }
+}
