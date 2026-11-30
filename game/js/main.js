@@ -656,7 +656,8 @@ async function act4() {
 async function finalChoice() {
   const cells = state.cells;
   const tailFree = cells.slice(CAPACITY - 4).every((c) => !c);
-  steleShot(true);
+  shot(STELE_POS.clone().add(new THREE.Vector3(0.5, 1.5, 2.6)), STELE_POS.clone().add(new THREE.Vector3(0, 1.3, 0)), 3);
+  await sleep(1000);
   await say([{ s: '许文', t: '碑尾……落款吗？' }]);
   let ending;
   if (tailFree) {

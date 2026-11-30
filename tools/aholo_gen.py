@@ -97,6 +97,8 @@ def call_raw(method, url):
         return json.loads(r.read())
 
 def image_url(a):
+    if a.get("img"):
+        return a["img"]
     # Prefer a local JPEG copy of the lock image (LOCK_DIR/<short>.jpg) uploaded via OUS;
     # some CDN-hosted lock images are PNG bytes behind a .jpeg URL and fail server-side.
     short = a["lock"].rsplit("/", 1)[1]

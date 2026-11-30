@@ -106,7 +106,7 @@ game/
   preview.html     模型预览页（?m=shenyan,zhoubo）
 tools/
   aholo_gen.py         调用 Aholo Lux3D 图生 3D / 文生 3D 生成全部模型
-  aholo_rig.py         人物自动绑骨 + 动作重定向（走路 / 站立）
+  aholo_rig.py         可选：人物自动绑骨 + 动作重定向（走路 / 站立），产出 <id>_anim.glb 后游戏自动使用
   optimize_models.sh   贴图压到 1024 WebP、顶点量化，原始文件放 models/raw/（不入库）
   subset_font.py       按游戏实际用字裁剪字体
 ```
@@ -117,6 +117,7 @@ tools/
 - 石像生（卧象、立马）、未成石兽、拖排青石、屋架、石作台、织作案、书案、画案、工棚：按「实中生意」基调写文生 3D 提示词生成（见 `tools/aholo_gen.py`）。
 - 余石本体与碑面为程序化生成，碑文实时绘制到贴图上；地形、远山、树木、散落石料亦为程序化。
 - 任一模型缺失时，游戏会用简单几何体代替，流程不受影响。
+- 主角目前用程序化的步行起伏，没有骨骼动画。Aholo 自动绑骨要求 T / A 字站姿，锁定图里的姿势不满足；已用多模态生图得到沈砚的 A 字站姿图（与锁定图一致），但生成账户积分用完，图生 3D → 绑骨 → 走路 / 站立动作这一步未完成。补上后把 `shenyan_anim.glb` 放进 `game/assets/models/` 即可，代码已支持。
 
 重新生成（需 Aholo API key，放在 `AHOLO_API_KEY` 环境变量）：
 

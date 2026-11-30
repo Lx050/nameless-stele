@@ -26,7 +26,8 @@
  "lusheng": {
   "kind": "img",
   "lock": "https://aka.doubaocdn.com/s/SJ3raWCjMc",
-  "taskId": 9094250
+  "taskId": 9094250,
+  "glb": "lusheng.glb"
  },
  "amu": {
   "kind": "img",
@@ -37,7 +38,8 @@
  "xuwen": {
   "kind": "img",
   "lock": "https://aka.doubaocdn.com/s/6AueCDZnjt",
-  "error": "{'bizId': 'LUX_3D', 'status': 4, 'taskId': 9083924}"
+  "taskId": 9095244,
+  "glb": "xuwen.glb"
  },
  "elephant": {
   "kind": "text",
@@ -83,8 +85,9 @@
  },
  "scribe_desk": {
   "kind": "text",
-  "prompt": "明代书吏的矮木书案：摞着线装文书卷宗、砚台、毛笔笔架、纸卷，纸面无可读文字，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
-  "error": "{'bizId': 'LUX_3D', 'status': 4, 'taskId': 9090260}"
+  "prompt": "一张旧木矮书桌，桌面上放着一摞线装旧书、一方石砚、一个笔架挂着几支毛笔、两卷纸，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9096347,
+  "glb": "scribe_desk.glb"
  },
  "sketch_table": {
   "kind": "text",
