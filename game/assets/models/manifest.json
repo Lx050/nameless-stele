@@ -1,0 +1,51 @@
+{
+ "shenyan": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/sjM3dlEFbB",
+  "taskId": 9081117,
+  "glb": "shenyan.glb"
+ },
+ "zhoubo": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/orI4gAUAtV",
+  "taskId": 9081889,
+  "glb": "zhoubo.glb"
+ },
+ "zhaocheng": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/nqSioZ4twr",
+  "error": "{'bizId': 'LUX_3D', 'status': 4, 'taskId': 9082797}"
+ },
+ "liuniang": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/PQKUwHbkwd",
+  "error": "{'bizId': 'LUX_3D', 'status': 4, 'taskId': 9082998}"
+ },
+ "lusheng": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/SJ3raWCjMc",
+  "error": "{'bizId': 'LUX_3D', 'status': 4, 'taskId': 9083141}"
+ },
+ "amu": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/PApVw4rV0t",
+  "taskId": 9083199,
+  "glb": "amu.glb"
+ },
+ "xuwen": {
+  "kind": "img",
+  "lock": "https://aka.doubaocdn.com/s/6AueCDZnjt",
+  "error": "{'bizId': 'LUX_3D', 'status': 4, 'taskId': 9083924}"
+ },
+ "elephant": {
+  "kind": "text",
+  "prompt": "明代陵墓神道石像生：一尊青白石雕卧象，造型浑厚古朴，石材表面有凿痕与风化，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9084105,
+  "glb": "elephant.glb"
+ },
+ "horse": {
+  "kind": "text",
+  "prompt": "明代陵墓神道石像生：一尊青白石雕立马，体态敦实，石材凿痕清晰，明代1438年北方陵寝工地写实风格，低饱和材质本色，石灰青灰、旧麻褐、木灰，表面有真实磨损和使用痕迹，无文字，无现代物品，单个物体，无底座地面",
+  "taskId": 9084992
+ }
+}
