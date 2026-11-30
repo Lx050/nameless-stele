@@ -774,11 +774,14 @@ async function act4() {
     const a = (-0.75 + i * 0.3) * Math.PI / 2;
     const g = W.people[id];
     const to = new THREE.Vector3(STELE_POS.x + Math.sin(a) * 4.2, 0, STELE_POS.z + 2.2 + Math.cos(a) * 3.0);
-    const from = to.clone().add(new THREE.Vector3(Math.sin(a) * 3, 0, 9 + i * 0.8));
+    // 从神道远处、碑的两侧走来（不穿过余石）
+    const side = Math.sign(Math.sin(a)) || (i % 2 ? 1 : -1);
+    const from = new THREE.Vector3(STELE_POS.x + side * (2.6 + Math.abs(Math.sin(a)) * 2), 0, STELE_POS.z - 9 - i * 1.1);
     g.visible = true;
-    return walkTo(g, from, to, FAST ? 0.05 : 3.2 + i * 0.35);
+    return walkTo(g, from, to, FAST ? 0.05 : from.distanceTo(to) / 2.0);
   });
-  shot(STELE_POS.clone().add(new THREE.Vector3(-2.5, 2.6, 9.5)), STELE_POS.clone().add(new THREE.Vector3(0, 1.1, 3)), 1.2);
+  cut(STELE_POS.clone().add(new THREE.Vector3(-1.2, 2.3, 11.5)), STELE_POS.clone().add(new THREE.Vector3(0, 1.3, -2)));
+  shot(STELE_POS.clone().add(new THREE.Vector3(-2.5, 2.6, 10)), STELE_POS.clone().add(new THREE.Vector3(0, 1.1, 2)), 0.5);
   await say(ACT4_INTRO.slice(0, 2));
   await Promise.all(walks);
   await say(ACT4_INTRO.slice(2));
@@ -886,8 +889,8 @@ function walkTo(g, from, to, dur) {
   return new Promise((resolve) => {
     g.position.copy(from);
     g.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
-    setGait(g, 'walk');
-    tweens.push({ t: 0, dur, fn: (k) => {
+    setGait(g, 'walk', THREE.MathUtils.clamp(from.distanceTo(to) / Math.max(dur, 0.01) / 1.5, 0.8, 1.6));
+    tweens.push({ t: 0, dur, linear: true, fn: (k) => {
       g.position.lerpVectors(from, to, k);
       if (k >= 1) { setGait(g, 'idle'); g.rotation.y = Math.atan2(STELE_POS.x - to.x, STELE_POS.z - to.z); resolve(); }
     } });
@@ -907,7 +910,7 @@ function updateTweens(dt) {
     const tw = tweens[i];
     tw.t += dt;
     const k = Math.min(1, tw.t / tw.dur);
-    tw.fn(k * k * (3 - 2 * k));
+    tw.fn(tw.linear ? k : k * k * (3 - 2 * k));
     if (k >= 1) tweens.splice(i, 1);
   }
 }

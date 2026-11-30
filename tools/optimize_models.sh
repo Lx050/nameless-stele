@@ -8,7 +8,7 @@ D="$(cd "$(dirname "$0")/.." && pwd)/game/assets/models"
 mkdir -p "$D/raw"
 for f in "$D"/*.glb; do
   n=$(basename "$f")
-  [ "$(stat -c %s "$f")" -gt 3000000 ] || continue
+  [ "$(stat -c %s "$f")" -gt 2000000 ] || continue
   mv "$f" "$D/raw/$n"
   tmp=$(mktemp -d)
   "$GT" resize "$D/raw/$n" "$tmp/a.glb" --width 1024 --height 1024 >/dev/null

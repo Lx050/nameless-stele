@@ -75,6 +75,10 @@ const MUSIC = {
   title: 'title', zhoubo: 'zhoubo', zhaocheng: 'zhaocheng', liuniang: 'liuniang', lusheng: 'lusheng',
   amu: 'amu', xuwen: 'xuwen', choice: 'choice', farewell: 'farewell', later: 'later',
 };
+// 某段缺失（文件未就位）时的替代：人物段退到泛音段，告别与尾声退到标题曲
+const FALLBACK = { zhoubo: 'choice', zhaocheng: 'choice', liuniang: 'choice', lusheng: 'choice', amu: 'choice', xuwen: 'choice',
+  farewell: 'title', later: 'choice', choice: null, title: null };
+const missing = new Set();
 const tracks = {};
 let current = null;
 let musicLevel = 0.55;
@@ -84,6 +88,10 @@ function track(name) {
   if (tracks[name]) return tracks[name];
   const el = new Audio(`assets/music/${MUSIC[name]}.mp3`);
   el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+  el.addEventListener('error', () => {
+    missing.add(name);
+    if (current === name) { current = null; const fb = FALLBACK[name]; if (fb && !missing.has(fb)) playMusic(fb); }
+  });
   const src = ctx.createMediaElementSource(el);
   const gain = ctx.createGain(); gain.gain.value = 0;
   src.connect(gain); gain.connect(master);
@@ -105,6 +113,7 @@ export function playMusic(name, { fade = 2.5, level = 1 } = {}) {
     setTimeout(() => { if (current !== old.name) old.el.pause(); }, fade * 1500);
     old.name = current;
   }
+  if (name && missing.has(name)) name = FALLBACK[name] && !missing.has(FALLBACK[name]) ? FALLBACK[name] : null;
   current = name;
   if (!name) return;
   const t = track(name);
