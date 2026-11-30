@@ -133,7 +133,8 @@
   "aposeModelUpload": "https://holo-cos.aholo3d.cn/resource/platform/temp/2026/12/01/NMG3ZAAKTKYOAAABAAAAADQ8.glb",
   "rigTask": 9158938,
   "rigUrl": "https://qhsmodel.kujiale.com/ai-generate/3/9159003-1.glb",
-  "retargetTask": 9159132
+  "retargetTask": 9159132,
+  "glb": "zhaocheng_anim.glb"
  },
  "lusheng_anim": {
   "source": "lusheng",
