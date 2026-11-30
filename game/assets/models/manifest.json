@@ -124,7 +124,8 @@
    "Walk_Loop",
    "Push_Loop"
   ],
-  "pose": "T"
+  "pose": "T",
+  "aposeImageTask": 9158068
  },
  "lusheng_anim": {
   "source": "lusheng",
