@@ -83,6 +83,14 @@ export function buildPlan(format = 'h') {
   cards.push({ t0: s.t0 + 0.3, t1: s.t0 + s.dur, text: '无名碑', kind: 'title' });
 
   const total = t;
+  // 转场：每个剪接点一种处理，以剪接点为中心展开 dur 秒（cut 为硬切）
+  // flow 镜头连续过渡（不叠画）；ink 墨渗；brush 笔刷扫过（dir 方向）；mist 雾化叠化；zoom 推近叠化
+  const T = V ? 0.7 : 1;
+  const kinds = [
+    ['flow', 2.0], ['ink', 1.2], ['brush', 0.9, 1], ['mist', 1.2], ['brush', 0.9, -1], ['zoom', 0.8], ['ink', 1.0],
+    ['ink', 1.4], ['cut', 0], ['cut', 0], ['mist', 2.0], ['flow', 2.5],
+  ];
+  const trans = kinds.map(([type, dur, dir = 1], i) => ({ type, dur: dur * T, dir, at: shots[i + 1].t0 }));
   // 配乐：秋风词（开场到六人）→ 泛音（碑面）→ 静默（那谁记你、落凿）→ 梅花三弄泛音（六百年后、片名）
   const music = [
     { file: 'title', t0: 0, t1: gridStart + 0.6, gain: 0.55, fadeIn: 2.5, fadeOut: 1.2 },
@@ -91,5 +99,5 @@ export function buildPlan(format = 'h') {
   ];
   // 风声铺底：全片，落凿时更低
   cues.push({ t: 0, kind: 'bed', file: 'sfx_wind', gain: 0.22, dur: total });
-  return { format, total, shots, cues, subs, cards, music, carveHits, whoStart };
+  return { format, total, shots, cues, subs, cards, music, carveHits, whoStart, trans };
 }

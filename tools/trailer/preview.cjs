@@ -10,11 +10,14 @@ const [OUT, F = 'h', SC = '0.5'] = process.argv.slice(2);
   await p.goto(`http://localhost:8765/trailer.html?f=${F}&w=${w}&h=${h}`);
   await p.waitForSelector('body[data-ready="1"]', { timeout: 240000 });
   const info = await p.evaluate(() => window.trailerInfo);
-  const plan = await p.evaluate(async () => { const m = await import('./js/trailer_plan.js'); return m.buildPlan(new URLSearchParams(location.search).get('f')).shots.map((s) => [s.id, s.t0, s.dur, s.person || '']); });
+  const full = await p.evaluate(async () => { const m = await import('./js/trailer_plan.js'); const pl = m.buildPlan(new URLSearchParams(location.search).get('f')); return { shots: pl.shots.map((s) => [s.id, s.t0, s.dur, s.person || '']), trans: pl.trans.map((t) => [t.type, t.at, t.dur]) }; });
+  const plan = full.shots;
   fs.mkdirSync(OUT, { recursive: true });
   // 顺序渲染到每个镜头的 40%、85% 位置（中间帧逐帧推进，保证动画状态正确）
   const want = new Set();
-  plan.forEach(([, t0, dur]) => { want.add(Math.floor((t0 + dur * 0.45) * info.fps)); want.add(Math.floor((t0 + dur * 0.9) * info.fps)); });
+  const MODE = process.env.PREVIEW || 'shots';
+  if (MODE === 'shots') plan.forEach(([, t0, dur]) => { want.add(Math.floor((t0 + dur * 0.45) * info.fps)); want.add(Math.floor((t0 + dur * 0.9) * info.fps)); });
+  else full.trans.forEach(([type, at, dur]) => { if (dur > 0) for (const f of [0.3, 0.5, 0.7]) want.add(Math.floor((at - dur / 2 + dur * f) * info.fps)); });
   const t = Date.now(); let n = 0;
   const last = Math.max(...want);
   for (let i = 0; i <= last; i += 1) {
