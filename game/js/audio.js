@@ -86,7 +86,7 @@ let musicLevel = 0.55;
 function track(name) {
   if (!ctx || !MUSIC[name]) return null;
   if (tracks[name]) return tracks[name];
-  const el = new Audio(`assets/music/${MUSIC[name]}.mp3`);
+  const el = new Audio(`assets/music/${MUSIC[name]}.mp3?v=2`);
   el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
   el.addEventListener('error', () => {
     missing.add(name);
