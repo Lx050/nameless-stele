@@ -987,7 +987,7 @@ function openForest() {
     const tags = ['a', 'b'].map((k) => {
       const seen = runs.some((r) => r.deeds && r.deeds[id] === k);
       if (seen) seenDeeds++;
-      return `<span class="deed${seen ? '' : ' unseen'}">${seen ? p.deeds[k].tag : ''}</span>`;
+      return `<span class="deed${seen ? '' : ' unseen'}">${seen ? p.deeds[k].tag : '？'}</span>`;
     }).join('');
     const label = { full: '刻过全文', short: '刻过简述', none: '未上过碑' }[best || 'none'];
     box.innerHTML = `<h4>${p.name}<small>${p.role} · ${label}</small></h4>${tags}`;

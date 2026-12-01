@@ -152,16 +152,18 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 #epilogue footer button + button { margin-left: 12px; }
 
 /* 碑拓预览 */
-#rubbing { position: absolute; inset: 0; z-index: 60; background: rgba(20,22,24,.78); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#rubbing { position: absolute; inset: 0; z-index: 60; background: #17191a; display: flex; align-items: center; justify-content: center; padding: 16px; }
 #rubbing .rb-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 100%; }
 #rubbing img { max-height: calc(100vh - 130px); max-height: calc(100dvh - 130px); max-width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.45); background: #ebe4d3; }
 #rubbing .rb-hint { margin: 0; font-size: 13px; color: #cfcac0; }
 #rubbing .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 #rubbing button { font-size: 16px; padding: 8px 22px; border: 1px solid var(--paper); background: transparent; color: var(--paper); cursor: pointer; }
 #rubbing button.primary { background: var(--paper); color: var(--ink); }
+#rubbing button:hover { background: rgba(255,255,255,.12); }
+#rubbing button.primary:hover { background: #fff !important; }
 
 /* 碑林 */
-#forest { z-index: 46; }
+#forest { z-index: 46; background: #e2dfd8; }
 #forest .sub { margin: 0; color: var(--ink-soft); letter-spacing: .2em; flex: 1; }
 #forest h2 { flex: 0 0 auto; }
 .fo-body { flex: 1; overflow: auto; padding: 8px 22px 28px; }
@@ -177,8 +179,7 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .fo-person h4 { margin: 0 0 6px; font-weight: 400; font-size: 16px; letter-spacing: .12em; }
 .fo-person h4 small { font-size: 12px; color: var(--ink-soft); margin-left: 6px; letter-spacing: 0; }
 .fo-person .deed { display: inline-block; font-size: 13px; padding: 2px 8px; margin: 2px 6px 2px 0; border: 1px solid var(--stone-dark); }
-.fo-person .deed.unseen { border-style: dashed; color: transparent; border-color: var(--stone); position: relative; min-width: 5.5em; }
-.fo-person .deed.unseen::after { content: '？'; position: absolute; inset: 0; color: var(--stone); text-align: center; line-height: 1.6; }
+.fo-person .deed.unseen { border-style: dashed; border-color: var(--stone); color: var(--stone); min-width: 5.5em; text-align: center; }
 .fo-runs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 .fo-run { background: rgba(255,255,255,.4); padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .fo-run .meta { font-size: 13px; color: var(--ink-soft); text-align: center; line-height: 1.6; }
@@ -187,6 +188,12 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .stele-face.mini { --cell: 18px; }
 .stele-face.mini .c { font-size: 12px; }
 .fo-empty { color: var(--ink-soft); }
+
+@media (max-width: 760px) {
+  .fo-ending { width: 88px; height: 118px; border-radius: 36px 36px 2px 2px; }
+  .fo-ending b { font-size: 16px; }
+  .fo-body { padding: 4px 14px 24px; }
+}
 
 /* 二周目：似曾相识 */
 .prev-mark { font-style: normal; font-size: 12px; color: var(--gold); border: 1px solid var(--gold); padding: 0 5px; margin-left: 8px; letter-spacing: .1em; vertical-align: middle; white-space: nowrap; }

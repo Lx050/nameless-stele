@@ -174,14 +174,20 @@ export function drawRubbing(run) {
   x.beginPath(); x.moveTo(70, y); x.lineTo(W - 70, y); x.stroke();
   y += 46;
   const limit = H - 250;
-  const items = [
-    ...run.interp.guess.map((t) => ['推测', t]),
-    ...run.interp.unknown.map((t) => ['未知', t]),
-  ];
+  // 推测与未知都要有：先各取前几条，余下的位置再按原顺序补
+  const g = run.interp.guess.map((t) => ['推测', t]), u = run.interp.unknown.map((t) => ['未知', t]);
+  const order = [...g.slice(0, 4), ...u.slice(0, 3), ...g.slice(4), ...u.slice(3)];
   x.font = `27px ${FONT}`;
-  for (const [k, t] of items) {
+  let room = limit - y;
+  const picked = new Set();
+  for (const it of order) {
+    const h = wrap(x, it[1], W - 70 - 160).length * 40 + 14;
+    if (h <= room) { picked.add(it); room -= h; }
+  }
+  for (const it of [...g, ...u]) {
+    if (!picked.has(it)) continue;
+    const [k, t] = it;
     const lines = wrap(x, t, W - 70 - 160);
-    if (y + lines.length * 40 > limit) break;
     x.fillStyle = k === '推测' ? '#6f6a60' : '#8a8478';
     x.font = `22px ${FONT}`;
     x.fillText(k, 70, y);
@@ -218,7 +224,9 @@ export function showRubbing(run) {
   const cv = drawRubbing(run);
   const box = document.querySelector('#rubbing');
   const img = box.querySelector('img');
-  const name = `无名碑-拓本-${run.date.replace(/\D/g, '')}.png`;
+  // 文件名用 ASCII：部分浏览器会丢掉非 ASCII 的下载名
+  const ymd = run.date.split('.').map((n, i) => (i ? n.padStart(2, '0') : n)).join('');
+  const name = `nameless-stele-rubbing-${ymd}.png`;
   return new Promise((resolve) => {
     cv.toBlob((blob) => {
       const url = URL.createObjectURL(blob);
