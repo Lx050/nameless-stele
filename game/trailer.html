@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>无名碑 · 宣传片渲染</title>
+<!-- 宣传片离线渲染页：由 tools/trailer/render.js 用 Playwright 逐帧驱动，不是游戏的一部分 -->
+<style>
+@font-face { font-family: 'WenKai'; src: url('assets/fonts/wenkai-subset.woff2') format('woff2'); }
+html, body { margin: 0; background: #000; overflow: hidden; }
+canvas { display: block; }
+#gl { position: absolute; left: 0; top: 0; visibility: hidden; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="out"></canvas>
+<script type="module" src="js/trailer.js"></script>
+</body>
+</html>

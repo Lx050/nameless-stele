@@ -126,3 +126,50 @@ export function playMusic(name, { fade = 2.5, level = 1 } = {}) {
 }
 
 export function stopMusic(fade = 2.5) { playMusic(null, { fade }); }
+
+// ---------------- 工位环境声 ----------------
+// 每个工位一个循环声源（凿石、拖石绳、针穿麻布、笔、刨木；豆包音频生成，见 assets/sfx/README.md），
+// 音量随玩家与工位的距离衰减：2 米内最响，16 米外听不见。
+const AMB = { zhoubo: 'carve', zhaocheng: 'rope', liuniang: 'needle', lusheng: 'brush', amu: 'plane', xuwen: 'brush' };
+const ambBuf = {};
+const amb = {};
+let ambOn = true;
+
+async function ambBuffer(name) {
+  if (!ambBuf[name]) {
+    ambBuf[name] = fetch(`assets/sfx/${name}.mp3`).then((r) => r.arrayBuffer())
+      .then((a) => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).catch(() => null);
+  }
+  return ambBuf[name];
+}
+
+export async function initAmbience(positions) {
+  if (!ctx) return;
+  for (const [id, name] of Object.entries(AMB)) {
+    if (amb[id] || !positions[id]) continue;
+    amb[id] = { pos: positions[id], gain: null };
+    const buf = await ambBuffer(name);
+    if (!buf) continue;
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    src.loopStart = 0.05; src.loopEnd = buf.duration - 0.05; // 跳过 MP3 首尾的编码空白
+    const g = ctx.createGain(); g.gain.value = 0;
+    src.connect(g); g.connect(master);
+    src.start(ctx.currentTime, Math.random() * (buf.duration - 0.2) + 0.05); // 各工位错开
+    amb[id].gain = g;
+  }
+}
+
+// listener: {x, z}；level：1 = 行走时，对白时调低，0 = 过场与尾声全部淡出
+export function updateAmbience(listener, level = 1) {
+  if (!ctx) return;
+  for (const id in amb) {
+    const a = amb[id];
+    if (!a.gain) continue;
+    const d = Math.hypot(listener.x - a.pos[0], listener.z - a.pos[1]);
+    const k = Math.max(0, Math.min(1, 1 - (d - 2) / 14));
+    const v = ambOn ? 0.55 * level * k * k : 0;
+    a.gain.gain.setTargetAtTime(v, ctx.currentTime, 0.3);
+  }
+}
+export function setAmbience(on) { ambOn = on; }

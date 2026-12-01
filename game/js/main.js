@@ -8,7 +8,7 @@ import {
 import { showRubbing, ENDING_NAME } from './rubbing.js';
 import { erodeCells, interpret, LOST } from './epilogue.js';
 import { buildWorld, STELE_POS, START_POS, BOUNDS } from './world.js';
-import { initAudio, chisel, step, setWind, toggleMute, playMusic, stopMusic, preloadMusic } from './audio.js';
+import { initAudio, chisel, step, setWind, toggleMute, playMusic, stopMusic, preloadMusic, initAmbience, updateAmbience } from './audio.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -1055,7 +1055,7 @@ function updateTweens(dt) {
 
 // ---------------- 主循环 ----------------
 const clock = new THREE.Clock();
-let stepAcc = 0, walkPhase = 0;
+let stepAcc = 0, walkPhase = 0, ambAcc = 0;
 const tmp = new THREE.Vector3();
 
 function movePlayer(dt) {
@@ -1158,6 +1158,14 @@ function frame() {
       inner.scale.y = 1 + Math.sin(t * 1.6 + id.length) * 0.006;
     }
     beacon.material.opacity = 0.12 + Math.sin(t * 2) * 0.05;
+    // 工位环境声：第一幕在工地上走动时按距离听到各处的活计
+    ambAcc += dt;
+    if (ambAcc > 0.25) {
+      ambAcc = 0;
+      initAmbience(Object.fromEntries(ORDER.map((id) => [id, PEOPLE[id].pos])));
+      const ear = mode === 'explore' ? W.player.position : camera.position;
+      updateAmbience(ear, state.stage !== 'act1' ? 0 : mode === 'explore' ? 1 : 0.45);
+    }
     // 阴影跟随
     const focus = mode === 'explore' ? W.player.position : camLook;
     sun.target.position.set(focus.x, 0, focus.z);
