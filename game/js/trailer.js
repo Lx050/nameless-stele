@@ -43,7 +43,7 @@ const PAPER = new THREE.Color('#ece6d8');
 scene.background = PAPER.clone();
 scene.fog = new THREE.Fog('#ece6d8', 18, 150);
 const camera = new THREE.PerspectiveCamera(FORMAT === 'v' ? 58 : 42, W / H, 0.1, 400);
-const hemi = new THREE.HemisphereLight('#f2f0ea', '#857c6a', 1.5);
+const hemi = new THREE.HemisphereLight('#f2f0ea', '#8f8674', 1.9);
 const sun = new THREE.DirectionalLight('#fff6e8', 2.4);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -176,7 +176,7 @@ const SHOT = {
   grid: {
     setup() { W_.stele.draw([]); },
     update(k) {
-      move(V3(0.35, 1.48, 3.4), V3(0.1, 1.45, 2.75), V3(0, 1.45, 2), V3(0, 1.45, 2), k);
+      move(V3(0.5, 1.55, FORMAT === 'v' ? 6.2 : 5.5), V3(0.15, 1.5, FORMAT === 'v' ? 5.5 : 4.85), V3(0, 1.48, 2), V3(0, 1.48, 2), k);
       const n = Math.floor(clamp01(k / 0.6) * CELLS.filter((c) => c).length);
       if (n !== SHOT.grid._n) { W_.stele.draw(CELLS, { upto: n }); SHOT.grid._n = n; }
     },
@@ -190,14 +190,14 @@ const SHOT = {
         g.position.clone().addScaledVector(f, 1.25).addScaledVector(side, 0.2).add(V3(0, 1.6, 0)), head, head, k);
       const at = FORMAT === 'v' ? 0.7 : 1.3;
       act(g, lt >= at && lt < at + 1.5 ? 'talk' : 'idle', 0.25);
-      inkMat.uniforms.dark.value = clamp01(k * 1.6) * 0.9;
+      inkMat.uniforms.dark.value = clamp01(k * 1.6) * 0.45;
     },
     teardown() { inkMat.uniforms.dark.value = 0; },
   },
   carve: {
     setup() { W_.stele.draw(CELLS); },
     update(k, lt, s) {
-      move(V3(1.25, 1.75, 3.2), V3(0.85, 1.7, 2.75), V3(0, 1.55, 2), V3(0, 1.6, 2), k);
+      move(V3(1.4, 1.6, FORMAT === 'v' ? 5.2 : 4.6), V3(0.9, 1.55, FORMAT === 'v' ? 4.7 : 4.1), V3(0, 1.42, 2), V3(0, 1.45, 2), k);
       for (const [i, h] of PLAN.carveHits.entries()) {
         const rel = h - s.t0;
         if (lt >= rel && !s['hit' + i]) { s['hit' + i] = 1; for (const c of [i * 10, i * 10 + 1, i * 10 + 2]) W_.stele.setGlow(c, 1); }
@@ -219,7 +219,7 @@ const SHOT = {
   title: {
     setup() {},
     update(k) {
-      move(V3(0, 4, 17), V3(0, 6, 26), V3(0, 1.5, 0), V3(0, 2.5, -20), k);
+      move(V3(0, 3.2, 15), V3(0, 4.2, 22), V3(0, 3.6, -2), V3(0, 4.8, -20), k);
       inkMat.uniforms.wash.value = 1 - clamp01(k * 1.4) * 0.65;
     },
   },
@@ -238,6 +238,19 @@ const S = Math.min(W, H) / 1080; // 字号基准
 function textBlock(t) {
   ctx2d.textAlign = 'center';
   ctx2d.textBaseline = 'alphabetic';
+  // 字幕底下一条淡淡的宣纸色带，压在深色人物上也看得清
+  const live = PLAN.subs.filter((sb) => t >= sb.t0 && t <= sb.t1);
+  if (live.length) {
+    const sb = live[0];
+    const a = Math.min(1, (t - sb.t0) / 0.3, (sb.t1 - t) / 0.3);
+    const yc = FORMAT === 'v' ? H * 0.78 : H - 120 * S;
+    const bh = (FORMAT === 'v' ? 230 : 170) * S;
+    const g = ctx2d.createLinearGradient(0, yc - bh * 0.62, 0, yc + bh * 0.38);
+    g.addColorStop(0, 'rgba(236,230,216,0)'); g.addColorStop(0.35, 'rgba(236,230,216,.72)');
+    g.addColorStop(0.75, 'rgba(236,230,216,.72)'); g.addColorStop(1, 'rgba(236,230,216,0)');
+    ctx2d.globalAlpha = a; ctx2d.fillStyle = g; ctx2d.fillRect(0, yc - bh * 0.62, W, bh);
+    ctx2d.globalAlpha = 1;
+  }
   // 字幕
   for (const sub of PLAN.subs) {
     if (t < sub.t0 || t > sub.t1) continue;
@@ -273,14 +286,15 @@ function textBlock(t) {
       const k = clamp01((t - c.t0) / 1.6);
       ctx2d.globalAlpha = k;
       ctx2d.font = `${30 * S}px ${FONT}`;
-      halo('《山河有迹》', W / 2, H * 0.36, '#3a3d3e');
+      const ty = FORMAT === 'v' ? H * 0.2 : H * 0.14;
+      halo('《山河有迹》', W / 2, ty, '#3a3d3e');
       ctx2d.font = `${150 * S}px ${FONT}`;
-      halo('无 名 碑', W / 2, H * 0.36 + 190 * S, '#141617');
+      halo('无 名 碑', W / 2, ty + 175 * S, '#141617');
       ctx2d.font = `${28 * S}px ${FONT}`;
-      halo('一块只容百字的余石', W / 2, H * 0.36 + 270 * S, '#4a4d4c');
+      halo('一块只容百字的余石', W / 2, ty + 245 * S, '#4a4d4c');
       ctx2d.font = `${24 * S}px ${FONT}`;
-      halo('stele.maniforld.com', W / 2, H - (FORMAT === 'v' ? 260 : 90) * S, '#5a5d5c');
-      seal(W / 2 + 270 * S, H * 0.36 + 120 * S, 70 * S);
+      halo('stele.maniforld.com', W / 2, ty + 290 * S, '#5a5d5c');
+      seal(W / 2 + 280 * S, ty + 110 * S, 70 * S);
     }
   }
   ctx2d.globalAlpha = 1;
@@ -339,8 +353,11 @@ window.renderFrame = (i, skip = false) => {
   if (W_.player.userData.mixer && W_.player.visible) W_.player.userData.mixer.update(DT);
   W_.stele.tick(DT);
   if (skip) { frameNo = i; return null; }
+  // 顺光：太阳从镜头一侧斜上方照过去，人物脸不至于埋进墨里
   sun.target.position.set(look.x, 0, look.z);
-  sun.position.copy(sun.target.position).add(V3(14, 20, 16));
+  const toCam = camera.position.clone().sub(look).setY(0).normalize();
+  const sideL = V3(toCam.z, 0, -toCam.x);
+  sun.position.copy(sun.target.position).addScaledVector(toCam, 16).addScaledVector(sideL, 9).add(V3(0, 20, 0));
   renderer.setRenderTarget(rt);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
