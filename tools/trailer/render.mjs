@@ -26,7 +26,7 @@ async function renderFrames() {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: w, height: h } });
   p.on('pageerror', (e) => console.error('PAGEERR', e.message));
-  await p.goto(`http://localhost:8765/trailer.html?f=${FORMAT}&w=${w}&h=${h}&fps=${FPS}`);
+  await p.goto(`http://localhost:${process.env.PORT || 8765}/trailer.html?f=${FORMAT}&w=${w}&h=${h}&fps=${FPS}`);
   await p.waitForSelector('body[data-ready="1"]', { timeout: 300000 });
   const t0 = Date.now();
   for (let i = 0; i < total; i++) {
