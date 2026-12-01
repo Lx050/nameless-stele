@@ -30,8 +30,11 @@ async function renderFrames() {
   await p.waitForSelector('body[data-ready="1"]', { timeout: 300000 });
   const t0 = Date.now();
   for (let i = 0; i < total; i++) {
+    const f = path.join(frames, `${String(i).padStart(5, '0')}.jpg`);
+    // 断点续渲：已有的帧只推进状态不绘制
+    if (fs.existsSync(f) && fs.statSync(f).size > 0) { await p.evaluate((i) => window.renderFrame(i, true), i); continue; }
     const url = await p.evaluate((i) => window.renderFrame(i), i);
-    fs.writeFileSync(path.join(frames, `${String(i).padStart(5, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
+    fs.writeFileSync(f + '.tmp', Buffer.from(url.split(',')[1], 'base64')); fs.renameSync(f + '.tmp', f);
     if (i % 100 === 0) console.log(`frame ${i}/${total}  ${((Date.now() - t0) / (i + 1) / 1000).toFixed(2)} s/frame`);
   }
   await b.close();

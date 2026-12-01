@@ -74,7 +74,7 @@ const inkMat = new THREE.ShaderMaterial({
       vec2 uv = vUv;
       vec2 asp = vec2(res.x/res.y, 1.0);
       vec2 u = uv + (vec2(fbm(uv*7.0+seed), fbm(uv*7.0+seed+13.0)) - 0.5) * 0.0035;
-      vec2 px = 1.3 / res;
+      vec2 px = max(1.0, res.y / 720.0) * 1.5 / res;           // 笔线粗细随分辨率
       float tl=L(u+px*vec2(-1,1)), t=L(u+px*vec2(0,1)), tr=L(u+px*vec2(1,1));
       float l=L(u+px*vec2(-1,0)), r=L(u+px*vec2(1,0));
       float bl=L(u+px*vec2(-1,-1)), b=L(u+px*vec2(0,-1)), br=L(u+px*vec2(1,-1));
@@ -90,17 +90,17 @@ const inkMat = new THREE.ShaderMaterial({
       vec3 cb = (C(u+px*4.0) + C(u-px*4.0) + C(u+vec2(px.x,-px.y)*4.0) + C(u+vec2(-px.x,px.y)*4.0)) * 0.25;
       float lb = dot(cb, vec3(0.299, 0.587, 0.114));
       float ink = 1.0 - mix(lum, lb, 0.55);
-      ink = smoothstep(0.10, 0.90, ink); ink = pow(ink, 1.2);
+      ink = smoothstep(0.06, 0.78, ink); ink = pow(ink, 1.05);
       ink = mix(ink, floor(ink*4.0+0.5)/4.0, 0.3);                    // 墨分五色
       ink *= 0.8 + 0.4*fbm(uv*2.5*asp + seed*0.37);                    // 晕染不匀
       ink = mix(ink, ink*0.25, fogk);                                  // 远处留白
       vec3 paper = vec3(0.925, 0.894, 0.83);
       paper -= fbm(uv*res/2.5)*0.05 + noise(uv*vec2(res.x/1.2, res.y/50.0))*0.025;
       vec3 inkc = vec3(0.09, 0.10, 0.105);
-      vec3 col = mix(paper, inkc, clamp(ink*0.92*wash + dark*0.35, 0.0, 1.0));
+      vec3 col = mix(paper, inkc, clamp(ink*1.0*wash + dark*0.35, 0.0, 1.0));
       vec3 tint = c / max(lum, 0.06);
       col = mix(col, col*clamp(tint, 0.0, 1.5), 0.14*(1.0-fogk));       // 淡彩
-      col = mix(col, inkc, edge*0.85);
+      col = mix(col, inkc, edge*0.92);
       col = mix(col, inkc*0.6, dark*0.25);
       // 墨晕开：从 rc 处向外渗
       float rd = distance(uv*asp, rc*asp);
@@ -293,7 +293,7 @@ function halo(text, x, y, color) {
   ctx2d.restore();
 }
 function verticalText(text, x, y, step, color) {
-  [...text].forEach((ch, i) => { if (ch !== ' ') halo(ch === '·' ? '・' : ch, x, y + i * step, color); });
+  [...text].forEach((ch, i) => { if (ch !== ' ' && ch !== '·') halo(ch, x, y + i * step, color); });
 }
 function wrapText(text, maxW) {
   const out = []; let line = '';
@@ -319,7 +319,8 @@ let cur = null, frameNo = -1;
 const DT = 1 / FPS;
 function shotAt(t) { return PLAN.shots.find((s) => t >= s.t0 && t < s.t0 + s.dur) || PLAN.shots[PLAN.shots.length - 1]; }
 
-window.renderFrame = (i) => {
+// skip=true：只推进状态（镜头、动画、碑面），不绘制——用于跳到某一帧或断点续渲
+window.renderFrame = (i, skip = false) => {
   const t = i * DT;
   const s = shotAt(t);
   if (s !== cur) {
@@ -337,6 +338,7 @@ window.renderFrame = (i) => {
   for (const id of ORDER) { const mx = W_.people[id].userData.mixer; if (mx && W_.people[id].visible) mx.update(DT); }
   if (W_.player.userData.mixer && W_.player.visible) W_.player.userData.mixer.update(DT);
   W_.stele.tick(DT);
+  if (skip) { frameNo = i; return null; }
   sun.target.position.set(look.x, 0, look.z);
   sun.position.copy(sun.target.position).add(V3(14, 20, 16));
   renderer.setRenderTarget(rt);

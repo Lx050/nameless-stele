@@ -19,7 +19,7 @@ const [OUT, F = 'h', SC = '0.5'] = process.argv.slice(2);
   const last = Math.max(...want);
   for (let i = 0; i <= last; i += 1) {
     const keep = want.has(i);
-    const url = await p.evaluate(([i, keep]) => { const u = window.renderFrame(i); return keep ? u : null; }, [i, keep]);
+    const url = await p.evaluate(([i, keep]) => window.renderFrame(i, !keep), [i, keep]);
     n++;
     if (url) fs.writeFileSync(`${OUT}/f${String(i).padStart(5, '0')}.jpg`, Buffer.from(url.split(',')[1], 'base64'));
   }
