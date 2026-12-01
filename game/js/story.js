@@ -15,6 +15,11 @@ export const PROLOGUE = [
   { s: '', t: '接下来三日，你可以在工地上走一走。' },
 ];
 
+// 二周目起：似曾相识（只是一点影子，不改变剧情）
+export const DEJA_VU = [
+  { s: '', t: '（这块石头，你像是在哪里见过。）' },
+];
+
 export const DAYS = [
   { title: '第一日', people: ['zhoubo', 'zhaocheng'], light: 'morning' },
   { title: '第二日', people: ['liuniang', 'lusheng'], light: 'noon' },

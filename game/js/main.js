@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import {
   CAPACITY, SIGNATURE, hanCount, hanOnly, PROLOGUE, DAYS, PEOPLE, ORDER, selfMemory,
-  ACT2_INTRO, ACT3_INTRO, ACT4_INTRO, ENDINGS, EPILOGUE_INTRO, BOUNDARY,
+  ACT2_INTRO, ACT3_INTRO, ACT4_INTRO, ENDINGS, EPILOGUE_INTRO, BOUNDARY, DEJA_VU,
 } from './story.js';
+import { showRubbing, ENDING_NAME } from './rubbing.js';
 import { erodeCells, interpret, LOST } from './epilogue.js';
 import { buildWorld, STELE_POS, START_POS, BOUNDS } from './world.js';
 import { initAudio, chisel, step, setWind, toggleMute, playMusic, stopMusic, preloadMusic } from './audio.js';
@@ -16,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, FAST ? Math.min(ms, 30) :
 
 // ---------------- 存档 ----------------
 const SAVE_KEY = 'nameless-stele-save-v1';
-const fresh = () => ({ v: 1, stage: 'prologue', visited: [], deeds: {}, sel: {}, cells: null, signed: null });
+const fresh = () => ({ v: 1, run: Date.now(), stage: 'prologue', visited: [], deeds: {}, sel: {}, cells: null, signed: null, ending: null });
 let state = fresh();
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 无痕模式等 */ } }
 function loadSave() {
@@ -24,15 +25,34 @@ function loadSave() {
   return null;
 }
 
+// 碑林：每一周目刻成的碑都存一份（与当前存档分开，「再来一次」不会清掉）
+const ARCHIVE_KEY = 'nameless-stele-archive-v1';
+function loadArchive() {
+  try { const a = JSON.parse(localStorage.getItem(ARCHIVE_KEY)); if (Array.isArray(a)) return a; } catch (e) { /* ignore */ }
+  return [];
+}
+function archiveRun() {
+  if (!state.run) state.run = Date.now();
+  const rec = { id: state.run, t: Date.now(), cells: state.cells, signed: state.signed, ending: state.ending, deeds: state.deeds, sel: state.sel };
+  const runs = [rec, ...loadArchive().filter((r) => r.id !== rec.id)].slice(0, 40);
+  try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(runs)); } catch (e) { /* ignore */ }
+}
+// 上一周目（二周目起的「似曾相识」）：最近一块不属于本周目的碑
+let prevRun = null;
+function findPrevRun() { prevRun = loadArchive().find((r) => r.id !== state.run) || null; }
+
 // ---------------- 渲染 ----------------
 const canvas = $('#scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// 画质：手机 / 低内存设备默认用低档；?hq / ?lq 可强制。运行中若帧率不足，再逐级降分辨率、关软阴影
+const LOW = params.has('lq') || (!params.has('hq') && (matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory || 8) <= 4));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW || devicePixelRatio < 2, powerPreference: 'high-performance' });
+let pixelRatio = Math.min(devicePixelRatio, LOW ? 1.5 : 2);
+renderer.setPixelRatio(pixelRatio);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = LOW ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
@@ -41,7 +61,7 @@ camera.position.set(0, 3, 12);
 const hemi = new THREE.HemisphereLight('#e8ebe8', '#7a7262', 1.4);
 const sun = new THREE.DirectionalLight('#fff4e2', 2.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.02;
@@ -64,6 +84,27 @@ function setLight(name) {
   sunDir = new THREE.Vector3(...L.dir);
 }
 setLight('morning');
+
+// 自适应：每 2 秒看一次平均帧时，持续偏慢就降一级（只降不升，避免来回跳）
+const perf = { acc: 0, n: 0, slow: 0 };
+function adaptQuality(dt) {
+  if (document.hidden || mode === 'title') return;
+  perf.acc += dt; perf.n++;
+  if (perf.acc < 2) return;
+  const avg = perf.acc / perf.n;
+  perf.acc = 0; perf.n = 0;
+  perf.slow = avg > 1 / 40 ? perf.slow + 1 : 0;
+  if (perf.slow < 2) return;
+  perf.slow = 0;
+  if (pixelRatio > 1) {
+    pixelRatio = Math.max(1, pixelRatio - 0.25);
+    renderer.setPixelRatio(pixelRatio); resize();
+  } else if (renderer.shadowMap.type !== THREE.BasicShadowMap) {
+    renderer.shadowMap.type = THREE.BasicShadowMap;
+    sun.shadow.mapSize.set(1024, 1024);
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  }
+}
 
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -306,7 +347,7 @@ async function say(lines, { who = null, pictures = null } = {}) {
   }
 }
 
-function choose(prompt, options, { cards = false } = {}) {
+function choose(prompt, options, { cards = false, prev = null } = {}) {
   skipMode = false; autoMode = false; toggleTool('none');
   choosing = true;
   document.body.classList.add('choosing');
@@ -322,7 +363,7 @@ function choose(prompt, options, { cards = false } = {}) {
     box.innerHTML = '';
     for (const [key, label] of options) {
       const b = document.createElement('button');
-      b.innerHTML = cards ? `<small>${key === 'a' ? '做' : '或者'}</small>${label}` : label;
+      b.innerHTML = cards ? `<small>${key === 'a' ? '做' : '或者'}${key === prev ? '<em class="prev-mark">上回</em>' : ''}</small>${label}` : label;
       b.onclick = (ev) => {
         ev.stopPropagation();
         choosing = false;
@@ -493,7 +534,7 @@ async function visit(id) {
   playMusic(id);
   await say(p.visit, { who: id });
   vignette(lockImg(id, 'hand'));
-  const key = await choose({ s: '', t: '你——' }, [['a', p.deeds.a.label], ['b', p.deeds.b.label]], { cards: true });
+  const key = await choose({ s: '', t: '你——' }, [['a', p.deeds.a.label], ['b', p.deeds.b.label]], { cards: true, prev: prevRun && prevRun.deeds && prevRun.deeds[id] });
   state.deeds[id] = key;
   if (id === 'zhoubo' && key === 'a') {
     const sp = W.people.zhoubo.position.clone().add(new THREE.Vector3(-1.6, 1.4, -1.0));
@@ -565,6 +606,7 @@ async function prologue() {
   // S0-2 石碑近景
   shot(STELE_POS.clone().add(new THREE.Vector3(0.6, 1.5, 2.4)), STELE_POS.clone().add(new THREE.Vector3(0, 1.4, 0)), 1.2);
   await say(PROLOGUE.slice(3, 4));
+  if (prevRun) await say(DEJA_VU);
   // S0-3 背影
   shot(START_POS.clone().add(new THREE.Vector3(0.4, 1.6, 2.6)), STELE_POS.clone().add(new THREE.Vector3(0, 1.2, 0)), 1.2);
   await say(PROLOGUE.slice(4));
@@ -637,7 +679,8 @@ function renderEditor(phase) {
       const v = state.sel[m.id] || 'none';
       const f = document.createElement('div');
       f.className = 'frag on-' + v; f.dataset.id = m.id;
-      f.innerHTML = `<div class="t">${m.title}<small>${m.obj}</small></div>
+      const pv = prevRun && prevRun.sel ? { full: '上回：全文', short: '上回：简述', none: '上回：舍去' }[prevRun.sel[m.id] || 'none'] : '';
+      f.innerHTML = `<div class="t">${m.title}<small>${m.obj}</small>${pv ? `<em class="prev-mark">${pv}</em>` : ''}</div>
         <div class="d">${m.detail}</div>
         <div class="v">${v === 'none' ? '（不刻）' : hanOnly(m[v])}</div>
         <div class="opts">
@@ -759,8 +802,8 @@ async function carve() {
 }
 
 // ---------------- 第四幕 ----------------
-function personStatus(id) {
-  const vs = PEOPLE[id].memories.map((m) => state.sel[m.id] || 'none');
+function personStatus(id, sel = state.sel) {
+  const vs = PEOPLE[id].memories.map((m) => sel[m.id] || 'none');
   return vs.includes('full') ? 'full' : vs.includes('short') ? 'short' : 'none';
 }
 
@@ -819,7 +862,8 @@ async function finalChoice() {
   } else {
     state.signed = false; ending = 'full';
   }
-  state.cells = cells; save();
+  state.cells = cells; state.ending = ending; save();
+  archiveRun();
   await say(ENDINGS[ending]);
   shot(STELE_POS.clone().add(new THREE.Vector3(0, 6, 22)), STELE_POS.clone().add(new THREE.Vector3(0, 2, -20)), 0.35);
   for (const id of ORDER) W.people[id].visible = false;
@@ -846,8 +890,9 @@ async function epilogue() {
   beacon.visible = false;
   // 证据隔离：只把碑面残字与物证标记交给解读模块
   const eroded = erodeCells(state.cells);
-  const traces = new Set();
-  if (state.deeds.zhoubo === 'a') traces.add('twoHands');
+  if (!state.ending) state.ending = endingOf(state);
+  archiveRun(); // 幂等：旧存档直接从尾声继续时也补进碑林
+  const traces = tracesOf(state.deeds);
   W.stele.group.rotation.z = 0.05;
   W.stele.group.position.y = -0.25;
   W.stele.draw(eroded, { weather: 1 });
@@ -869,6 +914,7 @@ async function epilogue() {
   fill('#ep-unknown', res.unknown, res.record.length + res.guess.length);
   fill('#ep-bg', res.background, res.record.length + res.guess.length + res.unknown.length);
   show('#epilogue');
+  $('#ep-rub').onclick = () => showRubbing(rubbingOf(state));
   await new Promise((r) => { $('#ep-next').onclick = r; });
   show('#epilogue', false);
   // 收尾空镜
@@ -880,6 +926,98 @@ async function epilogue() {
   $('#boundary').innerHTML = BOUNDARY.map((t) => `<p>${t}</p>`).join('');
   show('#credits');
 }
+
+// 证据隔离：解读只拿到残字与物证标记
+function tracesOf(deeds) {
+  const traces = new Set();
+  if (deeds.zhoubo === 'a') traces.add('twoHands');
+  return traces;
+}
+function fmtDate(t) { const d = new Date(t); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; }
+function endingOf(rec) {
+  if (rec.ending) return rec.ending;
+  return rec.signed ? 'signed' : rec.cells.slice(CAPACITY - 4).every((c) => c) ? 'full' : 'unsigned';
+}
+function rubbingOf(rec) {
+  const eroded = erodeCells(rec.cells);
+  return {
+    cells: rec.cells, eroded,
+    interp: interpret(eroded, { traces: tracesOf(rec.deeds || {}) }),
+    ending: endingOf(rec),
+    statuses: Object.fromEntries(ORDER.map((id) => [PEOPLE[id].name, personStatus(id, rec.sel || {})])),
+    date: fmtDate(rec.t || rec.run || Date.now()),
+  };
+}
+
+// ---------------- 碑林 ----------------
+function miniGrid(cells) {
+  const el = document.createElement('div');
+  el.className = 'stele-face mini';
+  cells.forEach((c) => {
+    const d = document.createElement('div');
+    d.className = 'c';
+    d.textContent = c && c !== LOST ? c : '';
+    el.appendChild(d);
+  });
+  return el;
+}
+function openForest() {
+  const runs = loadArchive();
+  // 结局
+  const ends = $('#fo-endings');
+  ends.innerHTML = '';
+  const seenEnd = Object.keys(ENDING_NAME).filter((k) => runs.some((r) => endingOf(r) === k));
+  for (const k of Object.keys(ENDING_NAME)) {
+    const n = runs.filter((r) => endingOf(r) === k).length;
+    const d = document.createElement('div');
+    d.className = 'fo-ending' + (n ? '' : ' locked');
+    d.innerHTML = n ? `<b>${ENDING_NAME[k]}</b><small>立过 ${n} 次</small>` : '<b>未立</b>';
+    ends.appendChild(d);
+  }
+  $('#fo-endings-n').textContent = `${seenEnd.length} / ${Object.keys(ENDING_NAME).length}`;
+  // 每个人的两个瞬间
+  const ppl = $('#fo-people');
+  ppl.innerHTML = '';
+  let seenDeeds = 0;
+  for (const id of ORDER) {
+    const p = PEOPLE[id];
+    const best = runs.map((r) => personStatus(id, r.sel || {})).sort((a, b) => ['full', 'short', 'none'].indexOf(a) - ['full', 'short', 'none'].indexOf(b))[0];
+    const box = document.createElement('div');
+    box.className = 'fo-person';
+    const tags = ['a', 'b'].map((k) => {
+      const seen = runs.some((r) => r.deeds && r.deeds[id] === k);
+      if (seen) seenDeeds++;
+      return `<span class="deed${seen ? '' : ' unseen'}">${seen ? p.deeds[k].tag : ''}</span>`;
+    }).join('');
+    const label = { full: '刻过全文', short: '刻过简述', none: '未上过碑' }[best || 'none'];
+    box.innerHTML = `<h4>${p.name}<small>${p.role} · ${label}</small></h4>${tags}`;
+    ppl.appendChild(box);
+  }
+  $('#fo-deeds-n').textContent = `${seenDeeds} / ${ORDER.length * 2}`;
+  // 历次碑文
+  const list = $('#fo-runs');
+  list.innerHTML = '';
+  if (!runs.length) list.innerHTML = '<p class="fo-empty">还没有立过碑。</p>';
+  for (const r of runs) {
+    const card = document.createElement('div');
+    card.className = 'fo-run';
+    card.appendChild(miniGrid(r.cells));
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.innerHTML = `<b>${ENDING_NAME[endingOf(r)]}</b><br>${fmtDate(r.t)} · 刻 ${r.cells.filter((c) => c).length} 字`;
+    card.appendChild(meta);
+    const b = document.createElement('button');
+    b.textContent = '拓下碑文';
+    b.onclick = () => showRubbing(rubbingOf(r));
+    card.appendChild(b);
+    list.appendChild(card);
+  }
+  show('#forest');
+}
+$('#forest .close').onclick = () => show('#forest', false);
+$('#btn-forest').onclick = openForest;
+$('#btn-forest2').onclick = openForest;
+$('#btn-rub').onclick = () => showRubbing(rubbingOf(state));
 
 $('#btn-again').onclick = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } location.reload(); };
 
@@ -1002,7 +1140,9 @@ function updateCamera(dt) {
 }
 
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const raw = clock.getDelta();
+  const dt = Math.min(raw, 0.05);
+  adaptQuality(Math.min(raw, 0.2));
   const t = clock.elapsedTime;
   if (W) {
     if (mode === 'explore') { movePlayer(dt); updatePrompt(); }
@@ -1032,6 +1172,7 @@ function frame() {
 // ---------------- 启动 ----------------
 async function resume(s) {
   state = s;
+  findPrevRun();
   show('#title', false);
   if (s.stage === 'prologue') { await prologue(); return; }
   if (s.stage === 'act1') {
@@ -1060,23 +1201,29 @@ async function boot() {
   shot(new THREE.Vector3(10, 6, 20), new THREE.Vector3(0, 2, -20), 0.05);
   let shown = 0;
   try { await document.fonts.load('48px WenKai', '无名碑'); } catch (e) { /* 系统字体兜底 */ }
-  W = await buildWorld(scene, (a, b) => { if (b) { shown = Math.max(shown, a / b); loading.textContent = `正在搬运石料……${Math.round(shown * 100)}%`; } });
-  // 预热编译
-  renderer.compile(scene, camera);
-  loading.textContent = '';
+  let allIn = false;
+  W = await buildWorld(scene, (a, b) => { if (b && !allIn) { shown = Math.max(shown, a / b); loading.textContent = `正在搬运石料……${Math.round(shown * 100)}%`; } });
+  // 人物已就位即可进入；场景道具在后台继续，开场黑幕里等它们到齐
+  const whenAllIn = W.ready.then(() => { allIn = true; loading.textContent = ''; renderer.compile(scene, camera); });
+  const begin = async () => {
+    if (!allIn) { $('#title .menu').classList.add('hidden'); await whenAllIn; }
+    await fade(true, true);
+  };
   const saved = loadSave();
   if (saved && saved.stage !== 'prologue') show('#btn-continue');
+  if (loadArchive().length) show('#btn-forest');
   $('#btn-new').onclick = async () => {
     initAudio();
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
     state = fresh(); save();
+    findPrevRun();
+    await begin();
     show('#title', false);
-    await fade(true, true);
     await prologue();
   };
   // 标题页：第一次触碰时才能出声（浏览器自动播放限制）
   $('#title').addEventListener('pointerdown', () => { initAudio(); playMusic('title', { fade: 3 }); }, { once: true });
-  $('#btn-continue').onclick = async () => { initAudio(); await fade(true, true); await resume(saved); };
+  $('#btn-continue').onclick = async () => { initAudio(); await begin(); await resume(saved); };
   window.__ns = { get state() { return state; }, get mode() { return mode; }, W, camera, PEOPLE };
   document.body.dataset.ready = '1';
 }

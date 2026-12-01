@@ -17,3 +17,15 @@ for f in "$D"/*.glb; do
   rm -rf "$tmp"
   echo "$n: $(stat -c %s "$D/raw/$n") -> $(stat -c %s "$f")"
 done
+
+# Second pass, every model: drop unused resources, then meshopt geometry/animation compression
+# (EXT_meshopt_compression; decoded in the browser by game/vendor/meshopt). Skips files already done.
+for f in "$D"/*.glb; do
+  grep -q EXT_meshopt_compression "$f" && continue
+  tmp=$(mktemp -d)
+  before=$(stat -c %s "$f")
+  "$GT" prune "$f" "$tmp/a.glb" >/dev/null
+  "$GT" meshopt "$tmp/a.glb" "$f" --level medium >/dev/null
+  rm -rf "$tmp"
+  echo "$(basename "$f") meshopt: $before -> $(stat -c %s "$f")"
+done

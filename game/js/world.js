@@ -1,6 +1,7 @@
 // 天寿山陵寝工地：地形、神道、石像生、工坊、人物与余石。
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../vendor/meshopt/meshopt_decoder.module.js';
 import { PEOPLE, ORDER } from './story.js';
 
 export const STELE_POS = new THREE.Vector3(0, 0, 2);
@@ -8,6 +9,7 @@ export const START_POS = new THREE.Vector3(0, 0, 6.5);
 export const BOUNDS = { minX: -21, maxX: 21, minZ: -90, maxZ: 12 };
 
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder); // 模型经 meshopt 压缩（tools/optimize_models.sh）
 const cache = new Map();
 export function loadModel(name) {
   if (!cache.has(name)) {
@@ -393,6 +395,8 @@ export async function buildWorld(scene, onProgress = () => {}) {
   const jobs = [];
   const add = (p) => { jobs.push(p); p.then(() => onProgress(jobs.filter((j) => j.done).length, jobs.length)); return p; };
   const track = (p) => { const q = p.then((v) => { q.done = true; return v; }); return add(q); };
+  // 人物先发请求（标题页之后最先用到）
+  const peopleP = Promise.all([...ORDER, 'shenyan'].map((id) => track(makePerson(id, PEOPLE[id] && PEOPLE[id].color))));
 
   // 神道两侧石像生（神道沿 -z）
   const statues = [];
@@ -435,25 +439,25 @@ export async function buildWorld(scene, onProgress = () => {}) {
   st('scribe_desk', [P('xuwen')[0] + 1.3, P('xuwen')[1] + 0.2], 1.3, -0.3, 'max', 0.8, 'xuwen');
   st('work_shed', [15, -40], 4.6, -0.4, 'y', 2.4);
 
-  // 人物
+  // 人物：并行加载；场景道具在后台继续，ready 在全部就位后兑现
   const people = {};
-  for (const id of ORDER) {
-    const g = await makePerson(id, PEOPLE[id].color);
+  const loaded = await peopleP;
+  ORDER.forEach((id, i) => {
+    const g = loaded[i];
     const [x, z] = PEOPLE[id].pos;
     g.position.set(x, 0, z);
     g.rotation.y = Math.atan2(-x, 2.5); // 面向神道
     scene.add(g);
     people[id] = g;
     colliders.push({ x, z, r: 0.5, person: id });
-    onProgress(0, 0);
-  }
-  const player = await makePerson('shenyan');
+  });
+  const player = loaded[ORDER.length];
   player.position.copy(START_POS);
   player.rotation.y = Math.PI;
   scene.add(player);
 
-  await Promise.all(jobs);
-  return { ground, stele, people, player, colliders, owned };
+  const ready = Promise.all(jobs);
+  return { ground, stele, people, player, colliders, owned, ready };
 }
 
 export { heightAt };

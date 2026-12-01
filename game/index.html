@@ -27,6 +27,7 @@
       <div class="menu">
         <button id="btn-continue" class="hidden">继续</button>
         <button id="btn-new">开始</button>
+        <button id="btn-forest" class="hidden">碑林</button>
       </div>
       <p class="loading" id="loading">正在搬运石料……</p>
     </div>
@@ -112,7 +113,27 @@
         <h3 class="k-bg">物证与背景</h3><ul id="ep-bg"></ul>
       </div>
     </div>
-    <footer><button id="ep-next" class="primary">合上</button></footer>
+    <footer><button id="ep-rub">拓下碑文</button><button id="ep-next" class="primary">合上</button></footer>
+  </section>
+
+  <section id="forest" class="panel hidden">
+    <header><h2>碑林</h2><p class="sub">立过的每一块碑</p><button class="close">合上</button></header>
+    <div class="fo-body">
+      <h3>结局 <small id="fo-endings-n"></small></h3>
+      <div class="fo-endings" id="fo-endings"></div>
+      <h3>见过的瞬间 <small id="fo-deeds-n"></small></h3>
+      <div class="fo-people" id="fo-people"></div>
+      <h3>历次碑文</h3>
+      <div class="fo-runs" id="fo-runs"></div>
+    </div>
+  </section>
+
+  <section id="rubbing" class="hidden">
+    <div class="rb-inner">
+      <img alt="碑拓">
+      <p class="rb-hint">手机上也可以长按图片保存</p>
+      <div class="row"><button class="save primary">保存图片</button><button class="share hidden">分享</button><button class="close">合上</button></div>
+    </div>
   </section>
 
   <section id="credits" class="screen hidden">
@@ -121,7 +142,7 @@
       <div id="boundary"></div>
       <p class="small">3D 人物与器物：依人物锁定图经 Aholo Lux3D 生成 · 字体：霞鹜文楷（SIL OFL 1.1）· 引擎：three.js<br>
         古琴配乐：Charlie Huang 演奏，Wikimedia Commons，CC BY 2.5 / CC BY-SA 3.0 / 公有领域，节选使用 · <a href="assets/music/CREDITS.md" target="_blank" rel="noopener">曲目与许可</a></p>
-      <div class="menu"><button id="btn-again">再来一次</button></div>
+      <div class="menu"><button id="btn-rub">拓下碑文</button><button id="btn-forest2">碑林</button><button id="btn-again">再来一次</button></div>
     </div>
   </section>
 </div>
